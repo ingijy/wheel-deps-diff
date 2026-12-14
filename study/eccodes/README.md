@@ -13,6 +13,24 @@ builds, a failing regression test and installations from frozen locks.
 It makes no change to upstream or to packages on PyPI. The study scripts
 and report were prepared with OpenAI Codex.
 
+## Quick check from an ecCodes checkout
+
+In a clean [eccodes-python checkout](https://github.com/ecmwf/eccodes-python/tree/21b62fdf31568a75cbae875e47314868e91ab8c0),
+run the [standalone Python snippet](headers.py) from the directory containing
+`setup.py`. It uses the project's build tools and temporary directories.
+No compiler, prebuilt DLL, uv or Wheel Deps Diff installation is required.
+The [workflow](../../.github/workflows/eccodes.yml) runs this check before
+installing the checker, using CPython 3.12, setuptools 84.2.1 and wheel 0.48.0.
+
+```text
+0 []
+1 ['Requires-Dist: eccodeslib; platform_system != "Windows"']
+```
+
+Both calls use `--binary-wheel dist_info`. Only `DEPEND_ON_ECCODESLIB`
+changes. This isolates the header. The native tests below check that the
+resulting Windows wheel still loads its bundled DLL.
+
 ## What ran on 2026-12-14
 
 [Build logs](https://github.com/ingijy/wheel-deps-diff/actions/runs/49300637742)

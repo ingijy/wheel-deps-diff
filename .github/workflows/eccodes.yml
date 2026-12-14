@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - study/eccodes/check.py
+      - study/eccodes/headers.py
       - study/eccodes/windows.patch
       - .github/workflows/eccodes.yml
 permissions:
@@ -27,22 +28,22 @@ jobs:
           ref: 21b62fdf31568a75cbae875e47314868e91ab8c0
           path: upstream
           persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /setup.py
-            /setup.cfg
-            /README.rst
-            /CHANGELOG.rst
-            /gribapi/bindings.py
-            /scripts/wheel-windows.sh
-            /.github/workflows/cd.yml
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
-      - name: Install the public release and pinned build tools
+      - name: Install build tools
+        run: python -m pip install packaging==26.4 setuptools==84.2.1 wheel==0.48.0
+      - name: Check the two flags in a clean upstream checkout without the checker
+        working-directory: upstream
+        run: python -I ../study/eccodes/headers.py
+      - name: Verify the source tree stayed clean
+        working-directory: upstream
+        shell: bash
+        run: test -z "$(git status --porcelain)"
+      - name: Install the public release and uv for the separate lock experiment
         run: >-
           python -m pip install --only-binary=:all:
           "https://github.com/ingijy/wheel-deps-diff/releases/download/v0.1.0/wheel_deps_diff-0.1.0-py3-none-any.whl#sha256=302f5ce774467247d6646df46c713f58367ff382822fc645f2481ed99ee6a68e"
-          packaging==26.4 setuptools==84.2.1 wheel==0.48.0 uv==0.13.13
+          uv==0.13.13
       - name: Apply the change in a temporary copy and compare generated metadata
         run: python -I study/eccodes/check.py upstream --lock
