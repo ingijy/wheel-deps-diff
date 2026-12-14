@@ -17,7 +17,9 @@ without its runtime. [uv documents this assumption](https://docs.astral.sh/uv/re
 | [One wheel declares the runtime](examples/before) | No | Fails | Exit 1 |
 | [Both declare it with the Linux marker](examples/after) | Yes | Passes | Exit 0 |
 
-This example uses generated packages and uv 0.13.13 on Linux x86-64.
+This example uses generated packages, a consumer supporting Python
+`>=3.11` and uv 0.13.13 on Linux x86-64. If a clean install passes for
+you, [try the same wheels with a different consumer Python range](study/README.md#why-two-maintainers-can-get-different-results).
 In a [three-release study](study/README.md#published-release-results),
 6 of 7 ecCodes 2.50.1 wheels omitted the conditional dependency on
 `eccodeslib`. A fresh uv lock picked one of the six. We reproduced the

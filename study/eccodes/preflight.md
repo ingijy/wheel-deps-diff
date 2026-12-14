@@ -67,6 +67,9 @@ compared each against a freshly built generic reference. The original
 pair returned `different`, the corrected pair `match`. A separate
 [Windows regression test](https://github.com/ingijy/wheel-deps-diff/actions/runs/49346188143/job/151854555538)
 failed on the original wheel and passed on the corrected wheel.
+The [upstream patch](https://github.com/ecmwf/eccodes-python/pull/186)
+uses the existing packaging flag and a pytest regression test. It has
+no dependency on the checker.
 
 ### Wetterdienst and BUFR
 
@@ -120,6 +123,29 @@ removing just the direct runtime requirement reproduced the missing
 backend. With the line intact, the read passed with and without a cutoff.
 [Workflow](https://github.com/ingijy/wheel-deps-diff/blob/80daf773c962c2d1886eea948be0c56721175c65/.github/workflows/atlite-506.yml)
 · [Five runs in fresh worktrees](https://github.com/ingijy/wheel-deps-diff/actions/runs/49347038890/job/151857651040)
+
+The [original report](https://github.com/PyPSA/atlite/issues/506#issuecomment-4391846879)
+also described an apparent difference between Python 3.13 and 3.14.
+We held **Python 3.14.4** fixed on Ubuntu 24.04 with uv 0.11.9 and a
+2026-05-06 14:27:16 UTC cutoff. The minimal consumer requested only
+`cfgrib`. Every row resolved cfgrib 0.9.15.1 and ecCodes 2.47.0.
+
+| Consumer `requires-python` | ecCodes metadata selected by uv | Linux import |
+|---|---|---|
+| `>=3.10` | CPython 3.10 Windows | Failed |
+| `>=3.13` | CPython 3.13 Windows | Failed |
+| `>=3.14` | Generic | Passed with eccodeslib 2.46.2.19 |
+
+The [May checkout](https://github.com/PyPSA/atlite/blob/16a233162be53a20d756bf9f8bbf676a0a9af659/pyproject.toml#L29)
+declared `>=3.10`. Its locks omitted the dependency on both 3.13.13 and
+3.14.4. Those two checkout cases tested locking only. The five minimal
+consumers also ran a frozen install, an import and `uv pip check`.
+This comparison explains how one developer can get a passing import
+while another still needs a workaround.
+
+[Historical controls](https://github.com/ingijy/wheel-deps-diff/actions/runs/49348883599/job/151864305068)
+· [Reported results](https://github.com/PyPSA/atlite/issues/506#issuecomment-7708046095)
+· [Offline demonstration](../README.md#why-two-maintainers-can-get-different-results)
 
 ## Share a result
 

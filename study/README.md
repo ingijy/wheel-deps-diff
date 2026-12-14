@@ -11,24 +11,43 @@ python -m pip install packaging==26.4 uv==0.13.13
 python study/reproduce_uv.py
 ```
 
-The [script](reproduce_uv.py) builds three tiny wheels in each fresh
-temporary directory. It calls the checker on the two demo wheels, runs
-`uv lock`, verifies the lock contents, runs `uv sync --frozen`, compares the
-installed METADATA with the Linux payload byte for byte, and runs
-`uv pip check`. Each uv invocation uses offline mode and no cache.
-The only dependency input changed between runs is one Requires-Dist line
-on the Windows wheel. Both runs select its metadata to resolve the lock.
+The [script](reproduce_uv.py) generates a Windows CPython 3.11 wheel, a
+Linux CPython 3.12 wheel and a runtime package. The Linux wheel requires
+the runtime on Linux. In the **before** pair, the Windows wheel omits
+that declaration. The **after** pair adds the same conditional line.
+The checker returns 1 before and 0 after.
 
-Observed on Linux x86-64 with CPython 3.12.16 and uv 0.13.13:
+### Why two maintainers can get different results
 
-| Case | Checker exit | Locked packages | `uv pip check` exit |
-|---|---:|---|---:|
-| Before | 1 | consumer, demo | 1 (runtime-demo missing) |
-| After | 0 | consumer, demo, runtime-demo | 0 |
+Keep the interpreter on CPython 3.12. For each pair, give four consumers
+byte-identical wheels. Vary only the lowest Python version supported by
+the consumer and how the wheels are made available. Each cell reports
+`uv pip check` after a new lock and a frozen Linux install.
+[Public run on CPython 3.12.16 with uv 0.13.13 and 0.13.15](https://github.com/ingijy/wheel-deps-diff/actions/runs/49349869740/job/151867857458).
 
-Resolver choices are version-sensitive. If the pinned run changes, the
-script exits with an error. A different resolver can select the Linux
-wheel and avoid the symptom even with different declarations.
+| Source | Consumer `requires-python` | Before | After |
+|---|---|---|---|
+| Local Simple index | `>=3.11` | Missing runtime | Passed |
+| Local Simple index | `>=3.12` | Passed | Passed |
+| Flat `find-links` directory | `>=3.11` | Missing runtime | Passed |
+| Flat `find-links` directory | `>=3.12` | Missing runtime | Passed |
+
+The second row is easy to miss. A passing install there can coexist with
+a broken lock for a consumer supporting one more Python minor version.
+When reproducing a report, copy the consumer's Python range and index
+format before changing interpreters. Widening or narrowing the supported
+range is a diagnostic here. The package fix keeps both declarations in sync.
+
+All eight cases use fresh directories, offline mode and no uv cache.
+The script checks the direct dependency in the lock and the installed
+Linux METADATA byte for byte. It also checks that the lock stayed unchanged
+and each expected failure named the missing runtime. Resolver choices can
+change with uv versions. A changed result fails the experiment.
+
+See [atlite's case](eccodes/preflight.md#atlite-and-grib) for a real
+example with Python 3.14.4 and the public PyPI index. That experiment
+used a generic wheel and Windows wheels. This small offline model isolates
+two inputs using synthetic data.
 
 ## Published release results
 

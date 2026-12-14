@@ -9,7 +9,7 @@ or too expensive to use is useful too.
 
 ## Public evidence
 
-Baseline on 2026-12-14. Counts reflect verified public evidence only.
+Reviewed on 2026-12-15. Counts reflect verified public evidence only.
 Private use is unknown. Count a team once per stage, even if it runs
 several repositories. Track distinct feedback reports separately.
 
@@ -41,6 +41,26 @@ establish adoption. An upstream contribution gets its own entry.
   private information and unpublished feedback.
 
 ## Decisions and results
+
+### 2026-12-15 · Two consumers of the same release
+
+[ecCodes PR #186](https://github.com/ecmwf/eccodes-python/pull/186)
+proposes the packaging change and an installed-wheel regression test.
+Its release review notes link to the optional comparison. The PR
+records the existing tox dependency conflict and the checks run separately.
+
+In [atlite #506](https://github.com/PyPSA/atlite/issues/506#issuecomment-7708046095)
+we reported why two fresh projects using the same Python 3.14.4 could
+disagree. We also verified that the existing atlite dependency restored
+the reader. This did not require another downstream patch.
+
+The [offline experiment](study/README.md#why-two-maintainers-can-get-different-results)
+now checks the consumer's Python range and the source of its wheels.
+Both [uv versions](https://github.com/ingijy/wheel-deps-diff/actions/runs/49349869740/job/151867857458)
+showed three missing runtimes across four cases before the fix and zero
+after. Ask for both inputs when a report is hard to reproduce. These
+checks and contributions used OpenAI Codex. Neither submission counts
+as an independent trial.
 
 ### 2026-12-15 · Check before the Windows upload
 
