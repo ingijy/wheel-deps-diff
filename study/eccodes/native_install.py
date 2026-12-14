@@ -69,8 +69,8 @@ def probe(phase):
     """Run inside the freshly synced venv under Python isolated mode."""
     packages = {d.name.lower(): d.version for d in distributions()}
     print("  installed:", dict(sorted(packages.items())))
-    missing = not WINDOWS and phase != "after"
-    if ("eccodeslib" in packages) != (not WINDOWS and phase == "after"):
+    missing = not WINDOWS and phase in {"before", "published"}
+    if ("eccodeslib" in packages) != (not WINDOWS and not missing):
         raise RuntimeError("unexpected eccodeslib installation state")
     check_install(phase)
     try:
@@ -122,7 +122,7 @@ def install(phase):
     )
     log = check.stdout + check.stderr
     print("  uv pip check:", check.returncode, log.strip(), flush=True)
-    missing = not WINDOWS and phase != "after"
+    missing = not WINDOWS and phase in {"before", "published"}
     if check.returncode != int(missing) or (missing and "eccodeslib" not in log):
         raise RuntimeError("unexpected dependency check result")
     subprocess.run([str(py.absolute()), "-I", str(Path(__file__).resolve()), phase],
@@ -136,5 +136,5 @@ if __name__ == "__main__":
         if sys.platform not in {"linux", "win32"} or sys.version_info[:2] != (3, 12):
             raise SystemExit("Use CPython 3.12 on Linux x86_64 or Windows x64")
         print(platform.platform(), sys.version, subprocess.check_output(["uv", "--version"], text=True))
-        for case in ("published", "before", "after"):
+        for case in ("published", "before", "after", "targeted"):
             install(case)

@@ -1,4 +1,4 @@
-"""Create portable uv projects for PyPI and the two rebuilt wheel pairs."""
+"""Create portable uv projects for PyPI, paired rebuilds and a Linux target."""
 
 import hashlib
 import json
@@ -34,6 +34,13 @@ url = "simple"
 explicit = true
 """
 
+LINUX_TARGET = """\
+[tool.uv]
+required-environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.12'",
+]
+"""
+
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -62,7 +69,7 @@ def inspect(wheel, marked):
     return dlls
 
 
-def prepare_pair(base, phase):
+def prepare_pair(base, phase, policy):
     folder = base / "simple" / "eccodes"
     folder.mkdir(parents=True)
     fixed = phase == "after"
@@ -76,20 +83,20 @@ def prepare_pair(base, phase):
         hashes[target.name] = "sha256:" + sha
         links.append(f'<a href="{target.name}#sha256={sha}">{target.name}</a><br>')
     (folder / "index.html").write_text("<html><body>\n" + "\n".join(links) + "\n</body></html>")
-    (base / "pyproject.toml").write_text(PROJECT + INDEX)
+    (base / "pyproject.toml").write_text(PROJECT + policy + INDEX)
     check = subprocess.run(
         [sys.executable, "-I", "-m", "wheel_deps_diff", "--json", str(folder)],
         text=True, capture_output=True, timeout=60,
     )
     if check.returncode != int(not fixed):
         raise RuntimeError(check.stdout + check.stderr)
-    print(phase, "wheel-deps-diff", json.loads(check.stdout)["status"], check.returncode)
+    print(base.name, "wheel-deps-diff", json.loads(check.stdout)["status"], check.returncode)
     return hashes
 
 
 def make_project(phase):
     base = Path("cases", phase)
-    fixed = phase == "after"
+    fixed = phase in {"after", "targeted"}
     public = phase == "published"
     options = ["--exclude-newer", "2026-12-12T00:00:00Z"]
     if public:
@@ -98,8 +105,12 @@ def make_project(phase):
         pins = json.loads((Path(__file__).resolve().parents[1] / "pairs.json").read_text())
         hashes = {name: "sha256:" + pins[name]["wheel"] for name in (WINDOWS, GENERIC)}
         options += ["--no-config", "--default-index", "https://pypi.org/simple"]
+    elif phase == "targeted":
+        # Keep the patched wheels. Replace the date cutoff with a platform requirement.
+        hashes = prepare_pair(base, "after", LINUX_TARGET)
+        options = []
     else:
-        hashes = prepare_pair(base, phase)
+        hashes = prepare_pair(base, phase, "")
         # Local files have no PyPI upload time. Keep the same cutoff for all dependencies.
         options += ["--exclude-newer-package", "eccodes=false"]
     proc = subprocess.run(
@@ -152,5 +163,5 @@ if __name__ == "__main__":
     after = inspect(Path("wheels/after", WINDOWS), True)
     if before != after:
         raise RuntimeError("bundled DLL bytes differ")
-    for case in ("before", "after", "published"):
+    for case in ("before", "after", "published", "targeted"):
         make_project(case)
