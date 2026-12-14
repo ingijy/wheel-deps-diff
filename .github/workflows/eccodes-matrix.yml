@@ -91,7 +91,7 @@ jobs:
             uv run --no-project --isolated --python "$v" --with setuptools --with packaging --with wheel python "$RUNNER_TEMP/probe.py"
           done
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 10
     permissions:
       contents: read
@@ -115,7 +115,7 @@ jobs:
         working-directory: cases/after
         run: |
           python -m pip install uv==0.13.13
-          shasum -a 256 uv.lock
+          echo '454f4ecc3399fe075e776dfbeec62fe585fbf71f338aff96cd48047f6597b430  uv.lock' | shasum -a 256 -c -
           echo 'bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12  simple/eccodes/eccodes-2.50.1-py3-none-any.whl' | shasum -a 256 -c -
           uv sync --frozen --no-build --no-cache --python 3.12
           py="$PWD/.venv/bin/python"
@@ -130,3 +130,47 @@ jobs:
           uv pip install --python "$py" pytest==9.0.3
           cd ../../tests
           "$py" -I -m pytest -o addopts= -q -rs --tb=short
+
+  mac-package:
+    name: Check the macOS 15 arm64 packages from Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: '49302877355'
+          name: frozen-consumers
+          path: cases
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Compare target wheel contents without loading macOS binaries
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '15.0'
+        run: |
+          python -m pip install uv==0.13.13
+          sha256sum -c - <<'SHA'
+          582f5c1d413ae6faff206596cc2543e6c0604f9ad9991232e349ed3248670b2c  cases/before/uv.lock
+          454f4ecc3399fe075e776dfbeec62fe585fbf71f338aff96cd48047f6597b430  cases/after/uv.lock
+          SHA
+          for phase in before after; do
+            echo "$phase"
+            (
+              cd "cases/$phase"
+              echo 'bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12  simple/eccodes/eccodes-2.50.1-py3-none-any.whl' | sha256sum -c -
+              uv sync --frozen --no-build --no-cache --python 3.12 --python-platform aarch64-apple-darwin
+              site=.venv/lib/python3.12/site-packages
+              grep 'Requires-Dist: eccodeslib' "$site"/eccodes-2.50.1.dist-info/METADATA
+              if [[ $phase == before ]]; then
+                test ! -d "$site/eccodeslib"
+              else
+                grep -E '^Tag: .*macosx.*arm64' "$site"/eccodeslib-*.dist-info/WHEEL
+                find "$site/eccodeslib" -name 'libeccodes*.dylib' -exec file -L {} + | tee dylibs.txt
+                grep -Ei 'Mach-O.*arm64' dylibs.txt
+              fi
+            )
+          done
