@@ -1,0 +1,158 @@
+name: Validate ecCodes Windows metadata and BUFR decoding
+on:
+  push:
+    branches: [study/eccodes-150]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  wheels:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ingijy/eccodes-python
+          ref: 5eba418daf9eed9e56c708f08cfb3e25cf295503
+          path: candidate
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: '49300637742'
+          pattern: eccodes-*
+          path: wheels
+          merge-multiple: true
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify native build inputs and the candidate
+        run: |
+          sha256sum -c - <<'SHA'
+          2fd507893633e7494441b92bcec1b66a664c00a17f9b3efa9166051be58399e4 *wheels/after/eccodes-2.50.1-cp312-cp312-win_amd64.whl
+          f287116f32c02bdc7137ad2683845f740a4bd1d6d76cc325f34c3d5550afec62 *wheels/before/eccodes-2.50.1-cp312-cp312-win_amd64.whl
+          bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12 *wheels/eccodes-2.50.1-py3-none-any.whl
+          SHA
+          git -C candidate rev-parse HEAD
+          git -C candidate show HEAD:scripts/wheel-windows.sh | grep -Fx 'DEPEND_ON_ECCODESLIB=1 python setup.py --binary-wheel bdist_wheel'
+          python -m pip install --only-binary=:all: uv==0.13.13 packaging==26.4 setuptools==84.2.1 wheel==0.48.0
+      - name: Build the generic reference before any Windows upload
+        if: runner.os == 'Linux'
+        run: |
+          cd candidate
+          bash -n scripts/wheel-windows.sh
+          DEPEND_ON_ECCODESLIB=1 python setup.py -q bdist_wheel
+          for phase in before after; do
+            cp dist/eccodes-2.50.1-py3-none-any.whl ../wheels/$phase/
+          done
+      - name: Advisory comparison against the original Windows wheel
+        if: runner.os == 'Linux'
+        uses: ingijy/wheel-deps-diff@4e5e51e8483df44e34c227f305a581df50dec8a2
+        continue-on-error: true
+        id: old
+        with:
+          directory: wheels/before
+      - name: Compare the corrected pair
+        if: runner.os == 'Linux'
+        uses: ingijy/wheel-deps-diff@4e5e51e8483df44e34c227f305a581df50dec8a2
+        id: new
+        with:
+          directory: wheels/after
+      - name: Assert both outcomes and try the one-command public release check
+        if: runner.os == 'Linux'
+        env:
+          OLD: ${{ steps.old.outputs.status }} / ${{ steps.old.outcome }}
+          NEW: ${{ steps.new.outputs.status }} / ${{ steps.new.outcome }}
+        run: |
+          echo "$OLD -> $NEW"
+          test "$OLD" = 'different / failure'
+          test "$NEW" = 'match / success'
+          rc=0
+          uvx --no-cache --from "https://github.com/ingijy/wheel-deps-diff/releases/download/v0.1.0/wheel_deps_diff-0.1.0-py3-none-any.whl#sha256=302f5ce774467247d6646df46c713f58367ff382822fc645f2481ed99ee6a68e" wheel-deps-diff --pypi eccodes==2.50.1 || rc=$?
+          test "$rc" = 1
+      - name: Run the new test on the unpatched Windows wheel and require the expected failure
+        if: runner.os == 'Windows'
+        run: |
+          uv venv --python 3.12 before
+          py="$PWD/before/Scripts/python.exe"
+          uv pip install --python "$py" --no-build wheels/before/*win_amd64.whl pytest==9.0.3 packaging==26.4
+          cd candidate/tests
+          rc=0
+          "$py" -I -m pytest -o addopts= -q --tb=short test_eccodes.py::test_windows_wheel_eccodeslib_marker > control.log 2>&1 || rc=$?
+          cat control.log
+          test "$rc" = 1
+          grep -Fq 'assert 0 == 1' control.log
+      - name: Run the candidate test suite against installed wheels
+        run: |
+          uv venv --python 3.12 after
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            py="$PWD/after/Scripts/python.exe"
+            wheel=(wheels/after/*win_amd64.whl)
+          else
+            py="$PWD/after/bin/python"
+            wheel=(wheels/*any.whl)
+          fi
+          uv pip install --python "$py" --no-build --exclude-newer 2026-12-12T00:00:00Z "${wheel[@]}" pytest==9.0.3 packaging==26.4
+          uv pip check --python "$py"
+          cd candidate/tests
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            "$py" -I -m pytest -o addopts= -q test_eccodes.py::test_windows_wheel_eccodeslib_marker | tee marker.log
+            grep -Fq '1 passed' marker.log
+            "$py" -I -c 'from importlib.util import find_spec; assert find_spec("eccodeslib") is None'
+          fi
+          "$py" -I -m pytest -o addopts= -q -rs --tb=short
+      - name: Code quality and upstream tox configuration
+        if: always() && runner.os == 'Linux'
+        working-directory: candidate
+        run: |
+          python -m pip install tox black isort flake8 ruff
+          black --check tests/test_eccodes.py
+          isort --check tests/test_eccodes.py
+          flake8 tests/test_eccodes.py
+          ruff check tests/test_eccodes.py
+          tox list
+          # Record the result with the repository's historical pins separately.
+          rc=0
+          tox -e py312 > ../tox.log 2>&1 || rc=$?
+          tail -35 ../tox.log
+          echo "Unmodified tox py312 exit: $rc" | tee -a "$GITHUB_STEP_SUMMARY"
+  consumer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: earthobservations/wetterdienst
+          ref: 446494370af9b3b37e16eb39d32064d45a50b5b0
+          path: downstream
+          persist-credentials: false
+          sparse-checkout: tests/provider/dwd/road/files
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: '49300637742'
+          pattern: eccodes-*
+          path: wheels
+          merge-multiple: true
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check build digests before installing
+        run: |
+          grep -E '^[0-9a-f]{64} [* ]wheels/' study/eccodes/evidence.txt | sha256sum -c -
+          python -m pip install --only-binary=:all: uv==0.13.13 packaging==26.4 "https://github.com/ingijy/wheel-deps-diff/releases/download/v0.1.0/wheel_deps_diff-0.1.0-py3-none-any.whl#sha256=302f5ce774467247d6646df46c713f58367ff382822fc645f2481ed99ee6a68e"
+      - name: Lock and sync Wetterdienst twice, then read two local DWD reports
+        run: python -u study/eccodes/weather.py downstream/tests/provider/dwd/road/files
