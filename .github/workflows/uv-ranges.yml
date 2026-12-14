@@ -1,0 +1,34 @@
+name: Verify offline Python bounds and index formats
+on:
+  push:
+    branches: [study/uv-python-bounds]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Install the analysis tools
+        run: |
+          python -m pip install packaging==26.4
+          for version in 0.13.13 0.13.15; do
+            python -m venv "$RUNNER_TEMP/$version"
+            "$RUNNER_TEMP/$version/bin/python" -m pip install "uv==$version"
+          done
+      - name: Exercise the eight cases with each uv release offline
+        run: |
+          py=$(command -v python)
+          for version in 0.13.13 0.13.15; do
+            echo "::group::uv $version"
+            PATH="$RUNNER_TEMP/$version/bin:$PATH" "$py" study/reproduce_uv.py | tee "$RUNNER_TEMP/$version.log"
+            test "$(grep -Fc 'uv pip check (1)' "$RUNNER_TEMP/$version.log")" = 3
+            test "$(grep -Fc 'uv pip check (0)' "$RUNNER_TEMP/$version.log")" = 5
+            echo "::endgroup::"
+          done
