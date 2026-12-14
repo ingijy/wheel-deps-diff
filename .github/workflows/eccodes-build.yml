@@ -1,0 +1,96 @@
+name: Build ecCodes study wheels
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/eccodes-build.yml
+      - study/eccodes/windows.patch
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Use LF in the upstream Bash scripts on both platforms
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ecmwf/eccodes-python
+          ref: 21b62fdf31568a75cbae875e47314868e91ab8c0
+          path: upstream
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Record tools and prepare packaging
+        run: |
+          git -C upstream rev-parse HEAD
+          python -VV
+          python -m pip install --only-binary=:all: packaging==26.4 setuptools==84.2.1 wheel==0.48.0
+          mkdir wheels
+      - name: Build a fresh generic distribution
+        if: runner.os == 'Linux'
+        working-directory: upstream
+        run: |
+          DEPEND_ON_ECCODESLIB=1 python setup.py bdist_wheel > ../generic.log 2>&1 || { tail -80 ../generic.log; exit 1; }
+          cp dist/eccodes-2.50.1-py3-none-any.whl ../wheels/
+      - name: Compile and bundle the native libraries with the upstream build
+        if: runner.os == 'Windows'
+        working-directory: upstream
+        env:
+          WINARCH: x64
+        run: |
+          git apply --check ../study/eccodes/windows.patch
+          # Skip the upstream environment dump. Do not record runner variables.
+          sed -i '/^env | sort/d' scripts/common.sh
+          bash scripts/build-windows.sh > ../native.log 2>&1 || { tail -100 ../native.log; exit 1; }
+          cat eccodes/versions.txt
+          sha256sum eccodes/*.dll
+      - name: Package twice with the same DLLs and a clean extension build
+        if: runner.os == 'Windows'
+        working-directory: upstream
+        run: |
+          unset DEPEND_ON_ECCODESLIB
+          for phase in before after; do
+            if [[ $phase == after ]]; then
+              git apply ../study/eccodes/windows.patch
+              git diff -- scripts/wheel-windows.sh
+            fi
+            rm -rf eccodes.egg-info
+            bash scripts/wheel-windows.sh 3.12 > "../$phase.log" 2>&1 || { tail -80 "../$phase.log"; exit 1; }
+            mkdir "../wheels/$phase"
+            cp wheelhouse/eccodes-2.50.1-cp312-cp312-win_amd64.whl "../wheels/$phase/"
+          done
+      - name: Record wheel digests
+        run: find wheels -name '*.whl' -exec sha256sum {} \;
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: eccodes-${{ runner.os }}
+          path: wheels/
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: build-log-${{ runner.os }}
+          path: "*.log"
+          if-no-files-found: ignore
+          retention-days: 30
