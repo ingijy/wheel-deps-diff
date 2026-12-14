@@ -4,6 +4,8 @@
 
 同一版本的 Windows 和 Linux 安装包都可能单独装得好好的，但项目生成一份跨平台通用的依赖锁文件时，uv 可能只读取其中一个包的依赖说明。假如 Windows 包省略了 Linux 需要的运行库，最后在 Linux 上就可能漏装。
 
+用 `uvx` 可以[一条命令检查 ecCodes 2.50.1](../study/eccodes/preflight.md)，预期退出码为 1。指南还演示了[在首次上传前对比本地构建](../study/eccodes/preflight.md#check-your-own-build)，以及如何用 Wetterdienst 和 atlite 的实际读数验证缺失依赖的影响。两项实验均由我们运行。
+
 [下载发布版](https://github.com/ingijy/wheel-deps-diff/releases/tag/v0.1.0)后，可以直接用 `python -m pip install` 安装下载的 wheel。也可以在代码仓库根目录，用 Python 3.10 及以上的虚拟环境分别运行以下命令。
 
 ```sh

@@ -27,6 +27,10 @@ sherpa-onnx release before and after an upstream fix.
 
 ## Try it
 
+[Try the one-command ecCodes check](study/eccodes/preflight.md) with
+`uvx`, or [compare your Windows build before upload](study/eccodes/preflight.md#check-your-own-build).
+The guide follows a mismatch through a fresh lock to two weather data readers.
+
 Install the [GitHub release](https://github.com/ingijy/wheel-deps-diff/releases/tag/v0.1.0) in a virtual environment.
 
 ```sh

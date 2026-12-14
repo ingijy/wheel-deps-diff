@@ -42,6 +42,22 @@ establish adoption. An upstream contribution gets its own entry.
 
 ## Decisions and results
 
+### 2026-12-15 · Check before the Windows upload
+
+The Windows release job can upload before the generic wheel exists. The
+[trial guide](study/eccodes/preflight.md) uses a disposable generic build
+from the same revision. In a [read-only workflow](https://github.com/ingijy/wheel-deps-diff/actions/runs/49346188143),
+the checker distinguished the original and corrected pairs. The new
+upstream regression test failed on the old Windows wheel and passed on
+the corrected one. With the corrected lock, Wetterdienst read both DWD
+reports. A [separate atlite control](https://github.com/ingijy/wheel-deps-diff/actions/runs/49347038890)
+showed how a direct runtime dependency can hide the mismatch.
+
+Keep the comparison optional. A release maintainer can try it without
+modifying CI or uploading a wheel. We ran these trials on GitHub-hosted runners
+with assistance from OpenAI Codex. Independent trial counts
+are unchanged.
+
 ### 2026-12-14 · First trial checks and ecCodes follow-up
 
 We shared the [native results and one-line build change in ecCodes #150](https://github.com/ecmwf/eccodes-python/issues/150#issuecomment-7702201613),
