@@ -44,9 +44,15 @@ with representative wheel filenames and checks them with the installed
 release. It checks the Windows command before and after applying the
 patch, then reproduces the two settings without running the shell script.
 
+The Windows packaging branch enumerates the `eccodes/` directory looking
+for DLLs. The temporary fixture supplies that directory empty. The first
+Windows attempt omitted the directory and failed before generating the
+headers. This exercise checks dependency selection only.
+
 With `--lock`, it supplies the generated Windows requirements to uv via
 `[[tool.uv.dependency-metadata]]` for a controlled comparison. The
 [unmodified PyPI lock](../README.md#published-release-results) is a
-separate test. The proposed change still needs a native Windows wheel
+separate test. The script checks the resulting lock marker on Linux,
+macOS and Windows profiles. The proposed change still needs a native Windows wheel
 build, a DLL import test and a lock against actual rebuilt artifacts.
 Nothing here changes an existing release or an upstream repository.

@@ -12,6 +12,7 @@ import tomllib
 from email.parser import BytesParser
 from pathlib import Path
 
+from packaging.markers import Marker
 from packaging.requirements import Requirement
 
 HERE = Path(__file__).resolve().parent
@@ -24,6 +25,9 @@ def generate(source, base, windows, flag):
     # No shell build script, binary extension or package import is needed.
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         work = Path(tmp)
+        # On Windows --binary-wheel scans this directory for bundled DLLs.
+        # dist_info does not compile or copy them.
+        (work / "eccodes").mkdir()
         for path in ("setup.py", "setup.cfg", "README.rst", "CHANGELOG.rst", "gribapi/bindings.py"):
             dest = work / path
             dest.parent.mkdir(exist_ok=True)
@@ -58,6 +62,14 @@ def project_lock(root, lines):
     [parent] = [p for p in lock["package"] if p["name"] == "eccodes"]
     edges = [e for e in parent["dependencies"] if e["name"] == "eccodeslib"]
     print("  uv lock with metadata override:", edges)
+    if edges:
+        for platform_name, wanted in (("linux", True), ("darwin", True), ("win32", False)):
+            present = any("marker" not in edge or
+                          Marker(edge["marker"]).evaluate({"sys_platform": platform_name})
+                          for edge in edges)
+            if present != wanted:
+                raise RuntimeError(f"unexpected lock condition for {platform_name}")
+        print("  lock condition verified for Linux, macOS and Windows")
     return edges
 
 
