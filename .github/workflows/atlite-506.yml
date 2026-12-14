@@ -1,0 +1,120 @@
+name: Recheck the atlite cfgrib backend with local ERA5 data
+on:
+  push:
+    branches: [study/atlite-506]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: PyPSA/atlite
+          ref: def60c45627642836add7736c2592efb211c4e67
+          fetch-depth: 0
+          persist-credentials: false
+          path: current
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ecmwf/eccodes-python
+          ref: 21b62fdf31568a75cbae875e47314868e91ab8c0
+          path: fixture
+          sparse-checkout: tests/sample-data
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - name: Prepare clean checkouts on either side of atlite 507
+        run: |
+          python -m pip install uv==0.13.13
+          python -VV
+          uv --version
+          git -C current worktree add --detach ../previous b8d9e4dd67a0312c7bd045392dc4ecca1c95809d
+          git -C current worktree add --detach ../with-runtime c428beeeb731e18ef2c270be1bd479304db4e03b
+          git -C current worktree add --detach ../live HEAD
+          git -C current worktree add --detach ../control HEAD
+          sed -i '/^    "eccodeslib>=2.46.2.19;/d' control/pyproject.toml
+          git -C control diff -- pyproject.toml
+          git hash-object fixture/tests/sample-data/era5-levels-members.grib
+          if ldconfig -p | grep libeccodes; then echo "System library would confound this comparison"; exit 1; fi
+      - name: Check the public metadata without installing the target packages
+        run: |
+          for v in 2.47.0 2.50.1; do
+            rc=0
+            uvx --from "https://github.com/ingijy/wheel-deps-diff/releases/download/v0.1.0/wheel_deps_diff-0.1.0-py3-none-any.whl#sha256=302f5ce774467247d6646df46c713f58367ff382822fc645f2481ed99ee6a68e" wheel-deps-diff --pypi "eccodes==$v" || rc=$?
+            echo "eccodes $v, checker exit $rc"
+            test "$rc" -le 1
+          done
+      - name: Check installed packages, xarray backend discovery and a local GRIB read
+        run: |
+          cat > probe.py <<'PY'
+          import sys, tomllib
+          from pathlib import Path
+          from importlib.metadata import version, PackageNotFoundError
+          import xarray as xr
+
+          for key in ["atlite", "cfgrib", "eccodes", "eccodeslib", "xarray"]:
+              try:
+                  print(key, version(key))
+              except PackageNotFoundError:
+                  print(key, "missing")
+          lock = tomllib.loads(Path("uv.lock").read_text())
+          for package in lock["package"]:
+              if package["name"] in {"atlite", "eccodes"}:
+                  runtime = [p for p in package.get("dependencies", []) if p["name"] == "eccodeslib"]
+                  print(package["name"], "-> eccodeslib:", runtime)
+          engines = xr.backends.list_engines()
+          print("xarray backends:", sorted(engines))
+          file = "../fixture/tests/sample-data/era5-levels-members.grib"
+          if sys.argv[1] in ("control", "previous"):
+              assert "cfgrib" not in engines
+              try:
+                  xr.open_dataset(file, engine="cfgrib", backend_kwargs={"indexpath": ""})
+              except ValueError as error:
+                  print("expected missing backend:", error)
+                  assert "cfgrib" in str(error)
+              else:
+                  raise RuntimeError("backend loaded despite missing library")
+              raise SystemExit(0)
+          import eccodes, atlite
+          loc = Path(eccodes.codes_get_library_path()).resolve()
+          print("runtime", loc)
+          assert loc.is_relative_to(Path(sys.prefix).resolve()) and "eccodeslib" in loc.parts
+          assert "cfgrib" in engines
+          with xr.open_dataset(file, engine="cfgrib", backend_kwargs={"indexpath": ""}) as ds:
+              ds.load()
+              print("GRIB data variables", sorted(ds.data_vars), dict(ds.sizes))
+              assert ds.data_vars and all(ds.sizes.values())
+          PY
+          for phase in previous with-runtime control current live; do
+            echo "::group::$phase"
+            (
+              cd "$phase"
+              git rev-parse HEAD
+              cutoff=(--exclude-newer 2026-12-12T00:00:00Z)
+              if [[ $phase == live ]]; then cutoff=(); fi
+              rc=0
+              uv sync --extra dev --python 3.13 "${cutoff[@]}" -v >../"$phase.log" 2>&1 || rc=$?
+              grep -E 'Selecting: eccodes(==|lib==)|[+] eccodes(lib)?==' ../"$phase.log" | head -20 || true
+              echo "uv sync exit $rc"
+              if [[ $rc != 0 ]]; then
+                tail -24 ../"$phase.log"
+                if [[ $phase == live ]]; then echo "Unpinned index failed to sync, check runtime availability" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+                exit "$rc"
+              fi
+              sha256sum uv.lock
+              check=0
+              uv pip check --python .venv/bin/python >../"$phase-check.txt" 2>&1 || check=$?
+              cat ../"$phase-check.txt"
+              if [[ $phase == previous || $phase == control ]]; then
+                test "$check" = 1
+                grep 'eccodeslib' ../"$phase-check.txt"
+              else
+                test "$check" = 0
+              fi
+              .venv/bin/python -I ../probe.py "$phase"
+            )
+            echo "::endgroup::"
+          done
