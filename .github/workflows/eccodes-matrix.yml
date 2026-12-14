@@ -1,0 +1,132 @@
+name: Check ecCodes on the release Python versions
+on:
+  push:
+    branches: [study/eccodes-matrix]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ecmwf/eccodes-python
+          ref: 21b62fdf31568a75cbae875e47314868e91ab8c0
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ingijy/eccodes-python
+          ref: 5eba418daf9eed9e56c708f08cfb3e25cf295503
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Compare the original and changed tox environments
+        run: |
+          python -m pip install tox
+          cmp original/ci/requirements-tests.txt candidate/ci/requirements-tests.txt
+          cmp original/tox.ini candidate/tox.ini
+          for tree in original candidate; do
+            echo "Testing $tree"
+            git -C "$tree" rev-parse HEAD
+            rc=0
+            (cd "$tree" && tox -e py312) > "$tree.log" 2>&1 || rc=$?
+            echo "$tree unmodified tox py312 exit: $rc"
+            tail -23 "$tree.log"
+            test "$rc" = 1
+            grep -F 'user requested pluggy==0.9.0' "$tree.log"
+            grep -F 'pytest 9.0.3 depends on pluggy' "$tree.log"
+          done
+      - name: Run the candidate through tox with compatible test dependencies
+        working-directory: candidate
+        run: |
+          printf '%s\n' pytest==9.0.3 eccodeslib==2.50.0.34 eckitlib==2.5.0.34 > "$RUNNER_TEMP/test-deps.txt"
+          tox -e py312 -x "testenv.deps=-r$RUNNER_TEMP/test-deps.txt" -x 'testenv.commands=python -m pytest -o addopts= -q -rs --tb=short tests'
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ingijy/eccodes-python
+          ref: 5eba418daf9eed9e56c708f08cfb3e25cf295503
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -m pip install uv==0.13.13
+      - name: Compare both build flags and verify the local source default at each version
+        run: |
+          cat > "$RUNNER_TEMP/probe.py" <<'PY'
+          import os, subprocess, sys, tempfile
+          from pathlib import Path
+          from email.parser import BytesParser
+          from packaging.requirements import Requirement
+          print("CPython", sys.version.split()[0])
+          def metadata(flag, binary):
+              with tempfile.TemporaryDirectory() as out:
+                  cmd = [sys.executable, "setup.py", "-q"]
+                  if binary:
+                      cmd.append("--binary-wheel")
+                  result = subprocess.run(cmd+["dist_info", "--output-dir", out],
+                                          env=dict(os.environ, DEPEND_ON_ECCODESLIB=flag),
+                                          capture_output=True, text=True)
+                  if result.returncode:
+                      raise RuntimeError(result.stderr)
+                  [path] = Path(out).glob("*.dist-info/METADATA")
+                  deps = BytesParser().parsebytes(path.read_bytes()).get_all("Requires-Dist")
+                  return {Requirement(d) for d in deps}
+          assert 'DEPEND_ON_ECCODESLIB=1 python setup.py --binary-wheel bdist_wheel' in Path("scripts/wheel-windows.sh").read_text().splitlines()
+          source, before = metadata("", False), metadata("", True)
+          generic, after = metadata("1", False), metadata("1", True)
+          assert not any(r.name=="eccodeslib" for r in source)
+          assert before == source
+          assert generic == after == source | {Requirement("eccodeslib; platform_system != 'Windows'")}
+          print("source keeps local defaults, original binary differs, candidate matches generic")
+          PY
+          for v in 3.10 3.11 3.12 3.13 3.14 3.15; do
+            uv run --no-project --isolated --python "$v" --with setuptools --with packaging --with wheel python "$RUNNER_TEMP/probe.py"
+          done
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ingijy/eccodes-python
+          ref: 5eba418daf9eed9e56c708f08cfb3e25cf295503
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: '49302877355'
+          name: frozen-consumers
+          path: cases
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Use the same portable lock on macOS, with no installed system fallback
+        working-directory: cases/after
+        run: |
+          python -m pip install uv==0.13.13
+          shasum -a 256 uv.lock
+          echo 'bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12  simple/eccodes/eccodes-2.50.1-py3-none-any.whl' | shasum -a 256 -c -
+          uv sync --frozen --no-build --no-cache --python 3.12
+          py="$PWD/.venv/bin/python"
+          uv pip check --python "$py"
+          "$py" -I - <<'PY'
+          from pathlib import Path
+          import sys, platform, eccodes
+          path = Path(eccodes.codes_get_library_path()).resolve()
+          print(platform.platform(), eccodes.codes_get_api_version(), path)
+          assert path.is_relative_to(Path(sys.prefix).resolve()) and 'eccodeslib' in path.parts
+          PY
+          uv pip install --python "$py" pytest==9.0.3
+          cd ../../tests
+          "$py" -I -m pytest -o addopts= -q -rs --tb=short
