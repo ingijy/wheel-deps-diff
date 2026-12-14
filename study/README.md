@@ -62,6 +62,10 @@ We did not install these real packages or test their imports. The two
 sherpa-onnx versions also differ in other ways. Use the controlled case
 above to isolate the effect of changing a single declaration.
 
+A [one-line Windows build experiment](eccodes/README.md) tests how to
+make the two ecCodes declarations agree while leaving Windows installs
+free of the extra runtime dependency.
+
 ## Published pairs
 
 Run `python study/pypi_pairs.py` with public internet access. This separate

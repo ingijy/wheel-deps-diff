@@ -1,0 +1,7 @@
+diff --git a/scripts/wheel-windows.sh b/scripts/wheel-windows.sh
+--- a/scripts/wheel-windows.sh
++++ b/scripts/wheel-windows.sh
+@@ -16,2 +16,2 @@
+-python setup.py --binary-wheel bdist_wheel
++DEPEND_ON_ECCODESLIB=1 python setup.py --binary-wheel bdist_wheel
+ mv dist wheelhouse
