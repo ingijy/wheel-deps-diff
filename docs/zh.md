@@ -14,6 +14,8 @@ wheel-deps-diff examples/after
 
 实际发布时，将同一版本的各平台 wheel 文件放入同一层目录，再执行 `wheel-deps-diff dist/`。加上 `--json` 可以获得全部文件名和每份依赖元数据的 SHA-256。返回 2 表示输入不足或无法可靠比较，不能当成验证通过。
 
+要核对已经公开发布的包，可以运行 `wheel-deps-diff --pypi eccodes==2.50.1`。这个选项会把项目名发给 PyPI，按索引公布的 SHA-256 核对每种不同的元数据。摘要相同的文件共用一份已核对的数据。私有项目请只用本地文件。
+
 程序默认离线，仅比较直接依赖、Python 版本范围、声明的可选功能。它还会用若干固定环境演示差异何时生效。分组不代表谁正确，也不预测安装器一定选中哪个包。没有差异时仍需检查实际安装和运行情况。
 
 [重现实验](../study/README.md) · [选项和边界](../README.md) · [报告问题](https://github.com/ingijy/wheel-deps-diff/issues)

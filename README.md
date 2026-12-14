@@ -48,6 +48,24 @@ The marker keeps Windows installs free of that dependency. Check whether
 your particular platform difference can be expressed with markers before
 changing a real package.
 
+## Check a public release
+
+You can also inspect a public project without downloading its full wheels.
+
+```sh
+wheel-deps-diff --pypi eccodes==2.50.1
+wheel-deps-diff --pypi sherpa-onnx==2.0.4 --json
+```
+
+Only `--pypi` sends the supplied **public** project name to PyPI. The
+client reads the [Simple JSON index](https://packaging.python.org/en/latest/specifications/simple-repository-api/),
+selects the pinned version including any yanked wheels and checks one
+sidecar per distinct published metadata SHA-256. Files that advertise
+the same digest share that verified payload. This trusts the index.
+Missing digests, mismatched bytes or incomplete downloads fail the check.
+Limits are 32 MiB for the project index and 2–128 wheels per release.
+Use local mode for private builds.
+
 ## Add to release CI
 
 Collect all wheel jobs for **one release** in an empty, flat directory.

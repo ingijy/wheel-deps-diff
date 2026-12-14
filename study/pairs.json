@@ -1,0 +1,26 @@
+{
+  "eccodes-2.50.1-cp312-cp312-win_amd64.whl": {
+    "wheel": "7167c983e4c98cc1090d3f72efa12f4f3649a8ef11086fff64fe7da3e301234e",
+    "metadata": "804e1990c24fa0d2d2c6b70dd10b02ea6e9fae941e76e538e3a1269771a359bc"
+  },
+  "eccodes-2.50.1-py3-none-any.whl": {
+    "wheel": "2fd6c5f86183ca156778fd9a97425a5e6ff0449d0a11edbe70a96417c3a0cc35",
+    "metadata": "a8f523d096aaeff8ed728d6a61ef95a04845f366d08e52ecda9a60b67c156182"
+  },
+  "sherpa_onnx-1.13.8-cp311-cp311-linux_armv7l.whl": {
+    "wheel": "5a324650a38f2d1dfac12305d5ee5f83265c805513e2e2b6dae7c52e3bf9eee6",
+    "metadata": "24564917d5defa6d880aa0ba06b28000039fa8ace0a82a1423f32e3aa4b8208e"
+  },
+  "sherpa_onnx-1.13.8-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl": {
+    "wheel": "2520b1e7b779a29a493a8cec893612218dfad7304786bf3f64df2ff7ac6c3302",
+    "metadata": "673eb7af551328cfbc696cff484a795cdb895f7e6bfc48265ef3978832edc6d0"
+  },
+  "sherpa_onnx-2.0.4-cp311-cp311-manylinux_2_35_armv7l.whl": {
+    "wheel": "0285ea980257ded94e114772ec6cae45dbf280ca35523bb8704d23cdf2b60de1",
+    "metadata": "7c966f961f543c652e70e73215af80b03edaa33beed0360ab4f716e9947fa8ed"
+  },
+  "sherpa_onnx-2.0.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl": {
+    "wheel": "8ec2a24f41c9a7d2f0d46ceb063d2d79e001bd395b1268f748b47f3bafa1589a",
+    "metadata": "7c966f961f543c652e70e73215af80b03edaa33beed0360ab4f716e9947fa8ed"
+  }
+}

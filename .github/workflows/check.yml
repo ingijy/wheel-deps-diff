@@ -57,3 +57,7 @@ jobs:
       - run: python -m pip install packaging==26.4
       - name: Verify published wheel digests, sidecars and expected dependency differences
         run: python study/pypi_pairs.py
+      - name: Compare full release indexes with fresh universal locks
+        run: |
+          python -m pip install uv==0.13.13
+          python study/census.py

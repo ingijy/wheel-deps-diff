@@ -40,6 +40,7 @@ def pair(project: str, version: str, selectors: tuple[str, str],
     prefix = project.replace("-", "_") + "-" + version + "-"
     files = [item for item in index["urls"] if item["packagetype"] == "bdist_wheel"]
     print(f"{project} {version} (two of {len(files)} wheels)")
+    pinned = json.loads((ROOT / "study" / "pairs.json").read_text())
     observed = []
     hashes = {}
     for selector in selectors:
@@ -69,6 +70,8 @@ def pair(project: str, version: str, selectors: tuple[str, str],
         if get(url + ".metadata", 4 * 1024**2) != metadata:
             raise ValueError("PyPI sidecar and embedded METADATA disagree")
         hashes[name] = hashlib.sha256(metadata).hexdigest()
+        if pinned.get(name) != {"wheel": sha, "metadata": hashes[name]}:
+            raise ValueError("payload differs from recorded checksums")
         fields = BytesParser().parsebytes(metadata).get_all("Requires-Dist", [])
         relevant = [f for f in fields if re.match(re.escape(dependency) + r"\b", f, re.I)]
         observed.append(bool(relevant))
