@@ -118,3 +118,88 @@ jobs:
             )
             echo "::endgroup::"
           done
+  may:
+    name: Isolate the Python range in the May cfgrib example
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: PyPSA/atlite
+          ref: 16a233162be53a20d756bf9f8bbf676a0a9af659
+          path: may
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: |
+            3.13.13
+            3.14.4
+      - name: Use the reported versions and a common package cutoff
+        run: |
+          python -m pip install uv==0.11.9
+          uv --version
+          python3.13 -V
+          python3.14 -V
+          grep -E 'requires-python|cfgrib|eccodes' may/pyproject.toml
+          if ldconfig -p | grep libeccodes; then exit 1; fi
+          cat > report.py <<'PY'
+          import sys, tomllib
+          from pathlib import Path
+          from importlib.metadata import version
+
+          lock = tomllib.loads(Path("uv.lock").read_text())
+          print("Interpreter", sys.version.split()[0], "requires-python", lock["requires-python"])
+          packages = {item["name"]: item for item in lock["package"]}
+          ecc = packages["eccodes"]
+          edges = [d for d in ecc.get("dependencies", []) if d["name"] == "eccodeslib"]
+          print("eccodes", ecc["version"], "cfgrib", packages["cfgrib"]["version"], "runtime", edges)
+          print("wheel choices", [Path(w["url"]).name for w in ecc["wheels"]])
+          assert ecc["version"] == "2.47.0"
+          assert packages["cfgrib"]["version"] == "0.9.15.1"
+          if sys.argv[1] == "lock":
+              raise SystemExit()
+          assert version("eccodes") == "2.47.0"
+          if edges:
+              import eccodes
+              location = Path(eccodes.codes_get_library_path()).resolve()
+              print("loaded", location)
+              assert location.is_relative_to(Path(sys.prefix).resolve()) and "eccodeslib" in location.parts
+          else:
+              try:
+                  import eccodes
+              except RuntimeError as err:
+                  print("Expected failure", err)
+                  assert "Cannot find the ecCodes library" in str(err)
+              else:
+                  raise AssertionError("Unexpected system runtime")
+          PY
+          for py in 3.13 3.14; do
+            for bound in 3.10 3.13 3.14 atlite; do
+              if [[ "$py-$bound" == 3.13-3.14 ]]; then continue; fi
+              echo "::group::Python $py, bound $bound"
+              trial="case-$py-$bound"
+              if [[ $bound == atlite ]]; then
+                cp -r may "$trial"
+                rm -f "$trial/uv.lock"
+              else
+                mkdir "$trial"
+                printf '%s\n' '[project]' 'name="probe"' 'version="0.1"' "requires-python=\">=$bound\"" 'dependencies=["cfgrib"]' > "$trial/pyproject.toml"
+              fi
+              (
+                cd "$trial"
+                exe=$(command -v "python$py")
+                uv --no-cache lock --python "$exe" --exclude-newer 2026-05-06T14:27:16Z -v >resolve.log 2>&1 || { tail -25 resolve.log; exit 1; }
+                grep 'Selecting: eccodes==' resolve.log | head -3 || true
+                if [[ $bound == atlite ]]; then
+                  "$exe" -I ../report.py lock
+                else
+                  uv sync --frozen --no-build --python "$exe"
+                  .venv/bin/python -I ../report.py installed
+                  rc=0
+                  uv pip check --python .venv/bin/python || rc=$?
+                  echo "uv pip check status $rc"
+                fi
+              )
+              echo "::endgroup::"
+            done
+          done
