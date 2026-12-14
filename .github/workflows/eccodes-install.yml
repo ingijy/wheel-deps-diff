@@ -1,0 +1,132 @@
+name: Install ecCodes study wheels
+on:
+  workflow_run:
+    workflows: [Build ecCodes study wheels]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  lock:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' ||
+      github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Select a successful main build from this repository
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BUILD_RUN" ]]; then
+            BUILD_RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/eccodes-build.yml/runs?branch=main&status=success" \
+              --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0].id')
+          fi
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]] || { echo 'Run the wheel build first.'; exit 1; }
+          echo "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN"
+          echo "id=$BUILD_RUN" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.build.outputs.id }}
+          pattern: eccodes-*
+          path: wheels
+          merge-multiple: true
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Install the published checker and resolver
+        run: >-
+          python -m pip install --only-binary=:all:
+          "https://github.com/ingijy/wheel-deps-diff/releases/download/v0.1.0/wheel_deps_diff-0.1.0-py3-none-any.whl#sha256=302f5ce774467247d6646df46c713f58367ff382822fc645f2481ed99ee6a68e"
+          packaging==26.4 uv==0.13.13
+      - name: Check the wheels and generate portable locks
+        run: python -I study/eccodes/native_lock.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: frozen-consumers
+          path: cases/
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: study-locks
+          path: |
+            cases/*/uv.lock
+            cases/*/pyproject.toml
+          retention-days: 30
+          if-no-files-found: error
+  install:
+    needs: lock
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: frozen-consumers
+          path: cases
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - run: python -m pip install "--only-binary=:all:" uv==0.13.13
+      - name: Sync the same locks and test the installed library
+        run: python -I study/eccodes/native_install.py
+      - name: Demonstrate the standalone regression test on both Windows installs
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          for phase in before after; do
+            py="cases/$phase/.venv/Scripts/python.exe"
+            uv pip install --python "$py" --no-build pytest==9.0.3 packaging==26.4
+            rc=0
+            "$py" -I -m pytest -q --tb=short study/eccodes/wheel_marker.py > "$phase.txt" 2>&1 || rc=$?
+            cat "$phase.txt"
+            if [[ $phase == before ]]; then
+              test "$rc" = 1
+              grep -Fq "AssertionError: expected one conditional eccodeslib requirement" "$phase.txt"
+            else
+              test "$rc" = 0
+              grep -Fq "1 passed" "$phase.txt"
+            fi
+          done
+      - name: Get the matching upstream tests without the Python source tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ecmwf/eccodes-python
+          ref: 21b62fdf31568a75cbae875e47314868e91ab8c0
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: tests
+      - name: Run upstream tests after measuring the clean installs
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            py="$PWD/cases/after/.venv/Scripts/python.exe"
+          else
+            py="$PWD/cases/after/.venv/bin/python"
+            uv pip install --python "$py" --no-build pytest==9.0.3
+          fi
+          uv pip check --python "$py"
+          cd upstream/tests
+          "$py" -I -m pytest -q -rs --tb=short
