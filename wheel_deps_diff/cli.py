@@ -48,6 +48,10 @@ def describe(report: dict) -> str:
             if row["undeclared_extras"]:
                 value += " [undeclared extras: " + ", ".join(row["undeclared_extras"]) + "]"
             lines.append(f'    G{row["group"]}  {value}')
+    if not any(s["differs"] for s in report["scenarios"]):
+        lines.append("Exit 1 reports different declarations. "
+                     "The selected targets show no active difference.")
+        lines.append("Review the conditions and try --target or --extra for your build.")
     lines.append("These are marker scenarios. Check wheel selection separately.")
     return "\n".join(lines)
 

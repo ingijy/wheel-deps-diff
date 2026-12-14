@@ -1,0 +1,5 @@
+Metadata-Version: 2.3
+Name: demo
+Version: 1.0
+Requires-Dist: runtime-demo; python_version >= "3.10" and sys_platform == "linux"
+

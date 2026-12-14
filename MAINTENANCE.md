@@ -42,6 +42,35 @@ establish adoption. An upstream contribution gets its own entry.
 
 ## Decisions and results
 
+### 2026-12-14 · First trial checks and ecCodes follow-up
+
+We shared the [native results and one-line build change in ecCodes #150](https://github.com/ecmwf/eccodes-python/issues/150#issuecomment-7702201613),
+crediting [the existing proposal](https://github.com/ecmwf/eccodes-python/issues/150#issuecomment-7566752209).
+The [copyable check](study/eccodes/headers.py) ran on [Ubuntu and Windows](https://github.com/ingijy/wheel-deps-diff/actions/runs/49307249388)
+before installing this tool. It tests only the dependency header. The
+[native installs](https://github.com/ingijy/wheel-deps-diff/actions/runs/49302877355)
+check what actually loads. Review replies and upstream packaging on
+2026-12-18. The comment counts as an upstream contribution only.
+
+On `main`, exit 1 now explains when the sampled environments show no
+active difference. [Reordered conditions](examples/marker-order) exercise
+that message. A missing Linux dependency and a difference visible only
+on Python 3.14 guard against overlooking a real problem. In separate
+Linux environments with packaging 26.4, the published v0.1.0 wheel and
+a fresh build returned identical JSON and exit codes for four inputs.
+
+| Input | Exit | What to look for |
+|---|---:|---|
+| [Before](examples/before) | 1 | Linux loses the runtime. |
+| [After](examples/after) | 0 | Both builds declare it. |
+| [Marker order](examples/marker-order) | 1 | Only the order of the two conditions changes. |
+| One file from the corrected pair | 2 | Comparison incomplete. |
+
+The [CI trial](.github/workflows/check.yml) exercises all three Action
+outcomes with `continue-on-error`. The next independent trial should
+check whether the reviewer can decide when to test another target.
+OpenAI Codex prepared the tests, changes and upstream comment.
+
 ### 2026-12-14 · Initial review
 
 **Decision.** Leave trial runs non-blocking. One marker written in two

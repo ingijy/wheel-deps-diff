@@ -65,6 +65,15 @@ The marker keeps Windows installs free of that dependency. Check whether
 your particular platform difference can be expressed with markers before
 changing a real package.
 
+**Why exit 1 when every target says “no difference”?** Try
+`wheel-deps-diff examples/marker-order`. The two wheels reverse the
+order of two conditions joined by `and`. Both activate the same runtime
+on Linux. Exit 1 records the difference in the declarations. In another
+release a requirement for Python 3.14 could also look identical across
+the default 3.12 samples. Try `--target linux-x64@3.14.1` or the relevant
+`--extra` before deciding whether to block a release. The development
+version adds a reminder in this situation. v0.1.0 has the same exit codes.
+
 ## Check a public release
 
 You can also inspect a public project without downloading its full wheels.
@@ -91,14 +100,19 @@ artifact collection and upload.
 
 ```yaml
 - uses: ingijy/wheel-deps-diff@v0.1.0
+  id: wdd
+  continue-on-error: true
   with:
     directory: dist
 ```
 
 The action installs a hash-pinned copy of `packaging` in a temporary
-directory. It checks local files, prints the differences, sets the
-`status` output to `match`, `different` or `error`, and fails on either
-of the last two outcomes. For custom markers or JSON, use the CLI.
+directory. The trial above lets later steps run even if the comparison
+fails. Inspect `steps.wdd.outputs.status` and `steps.wdd.outcome`.
+Expect `match` with success, `different` with failure for a difference to
+review, and `error` with failure for an incomplete check. Treat a missing
+status as incomplete too. Remove `continue-on-error` to require agreement.
+For custom markers or JSON, use the CLI.
 
 ```sh
 wheel-deps-diff dist/

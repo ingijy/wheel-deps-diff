@@ -12,6 +12,7 @@ from wheel_deps_diff.cli import main
 
 HEADER = "Metadata-Version: 2.3\nName: My-lib\nVersion: 1.0\n"
 WHEEL = "my_lib-1.0-py3-none-{}.whl"
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
 class WheelTests(unittest.TestCase):
@@ -70,8 +71,34 @@ class WheelTests(unittest.TestCase):
     def test_absent_from_examples_still_gates(self):
         self.side("any", 'Requires-Dist: demo; python_version >= "3.14"\n')
         self.assertFalse(any(s["differs"] for s in self.call(1, self.folder)["scenarios"]))
+        self.assertIn("Exit 1", self.call(1, self.folder, as_json=False))
         args = ("--target", "linux-x64@3.14.1")
         self.assertTrue(self.call(1, *args, self.folder)["scenarios"][0]["differs"])
+        self.assertNotIn("Exit 1", self.call(1, *args, self.folder, as_json=False))
+
+    def test_reordered_conditions_keep_both_declarations_visible(self):
+        example = EXAMPLES / "marker-order"
+        report = self.call(1, example)
+        self.assertEqual(report["schema"], 1)
+        self.assertEqual(len(report["groups"]), 2)
+        self.assertEqual([s["differs"] for s in report["scenarios"]], [False] * 3)
+        output = self.call(1, example, as_json=False)
+        for group in report["groups"]:
+            [requirement] = group["distinct_requirements"]
+            self.assertIn(requirement, output)
+        self.assertIn("Exit 1", output)
+        self.assertIn("no active difference", output)
+        self.assertIn("--target", output)
+
+    def test_missing_dependency_remains_visible_on_linux(self):
+        example = EXAMPLES / "before"
+        scenarios = self.call(1, example)["scenarios"]
+        [linux] = [s for s in scenarios if s["differs"]]
+        self.assertEqual(linux["target"], "linux-x64@3.12.0")
+        self.assertEqual([g["distinct_active"] for g in linux["groups"]],
+                         [[], ["runtime-demo==1.0"]])
+        self.assertNotIn("no active difference", self.call(1, example, as_json=False))
+        self.assertNotIn("Exit 1", self.call(0, EXAMPLES / "after", as_json=False))
 
     def test_cross_platform_and_patch(self):
         self.side("any", "Requires-Dist: core; platform_machine == 'aarch64' and\n"

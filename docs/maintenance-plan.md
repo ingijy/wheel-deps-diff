@@ -12,16 +12,16 @@
 - [ecCodes 原生验证](../study/eccodes/README.md)已完成。Windows 与 Linux 安装同一份锁文件，核对了实际加载路径、运行库版本和 GRIB2 读写。首次不限日期时选中的运行库缺少 Linux 包，这个失败也保留在[证据记录](../study/eccodes/evidence.txt)里。
 - [反馈表](../.github/ISSUE_TEMPLATE/trial.yml)已上线。仓库自行复现、公开发行包扫描、第三方采纳独立补丁都不计为工具采用。私下使用情况未知。
 
-### 第一个待验证的使用障碍
+### 第一个回归样本与待验证的问题
 
-v0.1.0 在 packaging 26.4 下比较以下两种写法时返回 1，三个默认环境均未显示生效差异。复现时将两行分别放进同名同版本的两个 wheel 元数据文件，其他依赖保持一致。
+在仓库根目录运行 `wheel-deps-diff examples/marker-order`。v0.1.0 在 packaging 26.4 下比较[这两个文件](../examples/marker-order)时返回 1，三个默认环境均未显示生效差异。
 
 ```text
 Requires-Dist: runtime-demo; sys_platform == "linux" and python_version >= "3.10"
 Requires-Dist: runtime-demo; python_version >= "3.10" and sys_platform == "linux"
 ```
 
-下一步先将它固定为回归样本，同时保留一个确实漏掉依赖的反例。核实维护者能否分辨声明不同与实际安装受影响。三个环境结果相同无法证明任意两个表达式都等价。试点先展示结果，保留现有退出码和 JSON 约定。
+开发版已增加文字提示，并把条件调序、[Linux 确实缺少依赖](../examples/before)及只在 Python 3.14 触发的差异纳入[回归测试](../tests/test_cli.py)。四组试装样本的退出码和 JSON 与 v0.1.0 一致。下一次试用观察维护者看完提示后会选哪个环境复查、是否仍会误判。三个样本环境结果相同无法证明任意两个表达式都等价。
 
 ## 首月工作表
 
@@ -38,7 +38,7 @@ Requires-Dist: runtime-demo; python_version >= "3.10" and sys_platform == "linux
 
 | 案例 | 已有证据 | 继续条件 |
 |---|---|---|
-| [ecCodes #150](https://github.com/ecmwf/eccodes-python/issues/150) | [已有评论](https://github.com/ecmwf/eccodes-python/issues/150#issuecomment-7566752209)提出相同依赖条件。我们补充了[一行补丁](../study/eccodes/windows.patch)、[独立回归测试](../study/eccodes/wheel_marker.py)和原生构建结果。 | 12 月 18 日复查。若仍有新增证据，由维护者决定是否补充到原讨论。避免重复提交到 #162。接受上游修复无需引入本工具。 |
+| [ecCodes #150](https://github.com/ecmwf/eccodes-python/issues/150) | [原提议](https://github.com/ecmwf/eccodes-python/issues/150#issuecomment-7566752209)给出了条件依赖。12 月 14 日已在[原讨论](https://github.com/ecmwf/eccodes-python/issues/150#issuecomment-7702201613)补充一行打包改动、[无需编译的检查](../study/eccodes/headers.py)和两端安装结果。 | 12 月 18 日查回复和构建脚本变化。若有新发行版，复查各平台依赖和实际安装。避免在 #162 重复发言。采用独立修复与使用本工具分别登记。 |
 | [sherpa-onnx #4067](https://github.com/k2-fsa/sherpa-onnx/issues/4067) | [#4071](https://github.com/k2-fsa/sherpa-onnx/pull/4071) 已修复。1.13.8 的 65 个包中有 7 个缺少核心依赖，2.0.4 的 73 个包声明一致。 | 到 12 月 21 日核对新版，保留新旧版对照。没有新需求就不打扰已关闭的讨论。 |
 | [Pillow 构建流程](https://github.com/python-pillow/Pillow/blob/45338747939fcca69023de7e36a198c7766670e9/.github/workflows/wheels.yml) | 仅作为多平台产物汇总流程的适配样例。未确认存在同类缺陷。 | 到 12 月 28 日先用公开产物演练，评估能否在已有检查之外提供价值。 |
 

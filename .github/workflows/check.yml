@@ -37,6 +37,10 @@ jobs:
           rc=0
           wheel-deps-diff "$GITHUB_WORKSPACE/examples/before" || rc=$?
           test "$rc" = 1
+          rc=0
+          wheel-deps-diff "$GITHUB_WORKSPACE/examples/marker-order" > marker-order.txt || rc=$?
+          test "$rc" = 1
+          grep -F 'no active difference' marker-order.txt
       - name: Reproduce missing dependency and corrected lock offline
         if: matrix.python == '3.12'
         run: |
@@ -72,17 +76,33 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
+      - name: Prepare an incomplete release
+        run: |
+          mkdir single
+          cp examples/after/*win_amd64.whl.metadata single/
       - uses: ./
-        id: after
+        id: matching
+        continue-on-error: true
         with:
           directory: examples/after
-      - name: Verify success output and rejection of mismatched wheels
+      - uses: ./
+        id: different
+        continue-on-error: true
+        with:
+          directory: examples/before
+      - uses: ./
+        id: incomplete
+        continue-on-error: true
+        with:
+          directory: single
+      - name: Verify that each trial result reaches the next step
+        if: always()
         env:
-          AFTER: ${{ steps.after.outputs.status }}
-          WHEEL_DIRECTORY: examples/before
+          MATCH: ${{ steps.matching.outputs.status }} / ${{ steps.matching.outcome }}
+          DIFF: ${{ steps.different.outputs.status }} / ${{ steps.different.outcome }}
+          ERROR: ${{ steps.incomplete.outputs.status }} / ${{ steps.incomplete.outcome }}
         run: |
-          test "$AFTER" = match
-          rc=0
-          python -I ci/action.py || rc=$?
-          test "$rc" = 1
-          grep -Fxq 'status=different' "$GITHUB_OUTPUT"
+          printf '%s\n' "$MATCH" "$DIFF" "$ERROR"
+          test "$MATCH" = 'match / success'
+          test "$DIFF" = 'different / failure'
+          test "$ERROR" = 'error / failure'

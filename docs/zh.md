@@ -14,7 +14,11 @@ wheel-deps-diff examples/after
 
 第一条检查预期返回 1。报告里 G1 代表 Windows 包，G2 代表 Linux 包。同样假设在 Linux 上使用时，G2 比 G1 多出一个依赖。第二条检查返回 0。修复方法是在两个包中都写入 `runtime-demo==1.0; sys_platform == "linux"`。条件仍然保证只有 Linux 使用这个依赖。
 
+**为什么三个环境都显示没有差异，退出码却是 1？** 运行 `wheel-deps-diff examples/marker-order` 可以看到，两个包只是调换了两个条件的顺序。声明写法不同，实际生效的依赖却一样。遇到别的包时也可能是默认环境没有覆盖关键情况。比如某个依赖只在 Python 3.14 上生效，默认的 3.12 就看不出来。用 `--target linux-x64@3.14.1` 或实际使用的 `--extra` 复查。开发版已增加这条提示，v0.1.0 的退出码与开发版相同。
+
 实际发布时，将同一版本的各平台 wheel 文件放入同一层目录，再执行 `wheel-deps-diff dist/`。加上 `--json` 可以获得全部文件名和每份依赖元数据的 SHA-256。返回 2 表示输入不足或无法可靠比较，不能当成验证通过。
+
+在 GitHub Actions 里首次试用时，可以用[这两步](maintenance-plan.md#自愿接入的试点片段)把结果写入运行摘要，让发布流程继续。看到 `different` 时查看差异。若显示 `error` 或缺少状态，说明检查没有完成。
 
 如果试过自己维护的项目，欢迎[反馈试用结果](https://github.com/ingijy/wheel-deps-diff/issues/new?template=trial.yml)。哪一行改变了你的发布决定？哪一行误导了你？如果不打算接入，也欢迎说说原因。反馈公开可见，请勿上传私有包名、日志或文件。
 
