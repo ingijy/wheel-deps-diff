@@ -94,6 +94,20 @@ def prepare_pair(base, phase, policy):
     return hashes
 
 
+def check_edges(edges, fixed):
+    # uv can select different runtime versions for different platforms.
+    if not fixed and edges:
+        raise RuntimeError("unexpected runtime in the control lock")
+    for os_name, system, arch in (("win32", "Windows", "AMD64"),
+                                  ("linux", "Linux", "x86_64"),
+                                  ("darwin", "Darwin", "arm64")):
+        env = {"sys_platform": os_name, "platform_system": system, "platform_machine": arch}
+        active = [e for e in edges if "marker" not in e or Marker(e["marker"]).evaluate(env)]
+        if len(active) != int(fixed and system != "Windows"):
+            raise RuntimeError(f"unexpected active runtime edges on {system}: {active}")
+        print(f"  {system}: {len(active)} active eccodeslib edge(s)")
+
+
 def make_project(phase):
     base = Path("cases", phase)
     fixed = phase in {"after", "targeted"}
@@ -147,13 +161,7 @@ def make_project(phase):
     selected = WINDOWS.replace("cp312", "cp311") if public else WINDOWS
     if not any(selected in line for line in chosen):
         raise RuntimeError("uv selected different metadata, reassess the control")
-    if len(edges) != int(fixed):
-        raise RuntimeError("unexpected runtime edge count")
-    for edge in edges:
-        for os_name, system, wanted in (("win32", "Windows", False), ("linux", "Linux", True)):
-            env = {"sys_platform": os_name, "platform_system": system}
-            if Marker(edge["marker"]).evaluate(env) != wanted:
-                raise RuntimeError(f"unexpected lock condition on {system}")
+    check_edges(edges, fixed)
 
 
 if __name__ == "__main__":
