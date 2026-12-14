@@ -1,0 +1,72 @@
+# Maintenance log
+
+[30 天试用与维护计划](docs/maintenance-plan.md) · [Share a trial result](https://github.com/ingijy/wheel-deps-diff/issues/new?template=trial.yml) · [CI](https://github.com/ingijy/wheel-deps-diff/actions/workflows/check.yml) · [Contributing](CONTRIBUTING.md)
+
+Our first question is whether a release maintainer finds a difference
+worth investigating and keeps the check for the next build. Start with
+a local comparison. A report that the output was confusing, redundant
+or too expensive to use is useful too.
+
+## Public evidence
+
+Baseline on 2026-12-14. Counts reflect verified public evidence only.
+Private use is unknown. Count a team once per stage, even if it runs
+several repositories. Track distinct feedback reports separately.
+
+| Measure | Verified | What qualifies |
+|---|---:|---|
+| Independent trials | 0 | A maintainer runs the checker on their own real release and shares a verifiable result. |
+| Actionable reports | 0 | A specific decision, obstacle, reproducible problem or reason to decline. |
+| Integrations | 0 | A third party merges a check and runs it in a real build. |
+| Repeat use | 0 | A later build or release retains the check. Retries of one job do not count. |
+
+The first 30 days aim for two trial teams, two actionable reports and
+one integration. We will look for repeat use by day 60. Our own runs,
+downloads, stars and acceptance of a standalone upstream fix do not
+establish adoption. An upstream contribution gets its own entry.
+
+## Routine
+
+- Twice a week, review issues, pull requests, failed checks and relevant
+  upstream developments. Prioritize missed dependencies, false release
+  blocks and broken installs. Keep pilot checks advisory.
+- At the first review of each month, rerun the published examples, the
+  offline uv case and the supported CI matrix. Separate changed indexes
+  and missing wheels from checker regressions. Keep historical evidence
+  intact when observations change.
+- Record a decision, verified change or milestone below. Quiet checks
+  need no commit. Link a minimal reproduction, a test run, the affected
+  version and the next verification. Note AI assistance and distinguish
+  a maintainer's reproduction from a reporter's confirmation. Exclude
+  private information and unpublished feedback.
+
+## Decisions and results
+
+### 2026-12-14 · Initial review
+
+**Decision.** Leave trial runs non-blocking. One marker written in two
+equivalent orders produced exit 1 with no active difference on the three
+default profiles. The [plan](docs/maintenance-plan.md) records the input
+and the next regression test. A clean comparison also needs an install
+test because an intended runtime wheel might be unavailable.
+
+**Checks.** [v0.1.0](https://github.com/ingijy/wheel-deps-diff/releases/tag/v0.1.0)
+on Linux with CPython 3.12.16 and packaging 26.4 returned 1 for the
+before example, 0 for the corrected pair and 2 for a single file. The
+20 unit tests and the [offline uv reproduction](study/reproduce_uv.py)
+passed. [All five baseline CI jobs](https://github.com/ingijy/wheel-deps-diff/actions/runs/49304132620)
+passed on the pre-plan revision.
+
+**Upstream evidence.** The [ecCodes study](study/eccodes/README.md)
+reproduced a missing dependency on Linux. A one-line change to Windows
+packaging fixed the declaration in our rebuilt pair. With a common PyPI
+cutoff the corrected pair passed 183 upstream tests on Linux and 104 on
+Windows, with seven Windows skips. A separate [live-index check](https://github.com/ingijy/wheel-deps-diff/actions/runs/49303585229)
+required Linux x86-64 explicitly after a runtime release lacked a Linux
+wheel in the initial lock. No upstream submission or endorsement is
+implied. These experiments and this record were prepared with OpenAI Codex.
+
+**Next.** Keep a reproducible marker-order case, recheck
+[ecCodes #150](https://github.com/ecmwf/eccodes-python/issues/150) for
+new evidence and verify whether the trial form yields a decision that
+can inform an improvement. The first checkpoint is 2026-12-28.

@@ -1,7 +1,7 @@
 # wheel-deps-diff
 
 [![Check](https://github.com/ingijy/wheel-deps-diff/actions/workflows/check.yml/badge.svg)](https://github.com/ingijy/wheel-deps-diff/actions/workflows/check.yml)
-[中文说明](docs/zh.md) · [Reproduce the lock failure](study/README.md) · [Contributing](CONTRIBUTING.md)
+[中文说明](docs/zh.md) · [Reproduce the lock failure](study/README.md) · [Contributing](CONTRIBUTING.md) · [Maintenance log](MAINTENANCE.md)
 
 **Would a universal lock miss a dependency if it read a different wheel?**
 Compare the wheels from one Python release before uploading them. Works
