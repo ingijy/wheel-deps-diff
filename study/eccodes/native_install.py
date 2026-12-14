@@ -136,5 +136,5 @@ if __name__ == "__main__":
         if sys.platform not in {"linux", "win32"} or sys.version_info[:2] != (3, 12):
             raise SystemExit("Use CPython 3.12 on Linux x86_64 or Windows x64")
         print(platform.platform(), sys.version, subprocess.check_output(["uv", "--version"], text=True))
-        for case in ("before", "after", "published"):
+        for case in ("published", "before", "after"):
             install(case)

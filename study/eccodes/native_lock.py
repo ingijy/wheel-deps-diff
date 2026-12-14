@@ -91,16 +91,17 @@ def make_project(phase):
     base = Path("cases", phase)
     fixed = phase == "after"
     public = phase == "published"
-    options = []
+    options = ["--exclude-newer", "2026-12-12T00:00:00Z"]
     if public:
         base.mkdir(parents=True)
         (base / "pyproject.toml").write_text(PROJECT)
         pins = json.loads((Path(__file__).resolve().parents[1] / "pairs.json").read_text())
         hashes = {name: "sha256:" + pins[name]["wheel"] for name in (WINDOWS, GENERIC)}
-        options = ["--no-config", "--default-index", "https://pypi.org/simple",
-                   "--exclude-newer", "2026-12-12T00:00:00Z"]
+        options += ["--no-config", "--default-index", "https://pypi.org/simple"]
     else:
         hashes = prepare_pair(base, phase)
+        # Local files have no PyPI upload time. Keep the same cutoff for all dependencies.
+        options += ["--exclude-newer-package", "eccodes=false"]
     proc = subprocess.run(
         ["uv", "lock", "-v", "--no-cache", "--no-build", "--no-python-downloads",
          "--python", sys.executable, *options],
@@ -113,6 +114,14 @@ def make_project(phase):
     lock = (base / "uv.lock").read_bytes()
     print("  uv.lock sha256:", digest(lock))
     packages = tomllib.loads(lock.decode())["package"]
+    for package in packages:
+        if package["name"] in {"eccodeslib", "eckitlib"}:
+            files = [(w.get("url") or w["path"]).rsplit("/", 1)[-1]
+                     for w in package.get("wheels", [])]
+            print("  runtime:", package["name"], package["version"],
+                  "wheel count:", len(files), "cp312 Linux x86-64 candidates:",
+                  [n for n in files if "linux" in n and "x86_64" in n
+                   and ("cp312" in n or "py3-" in n)])
     [pkg] = [p for p in packages if p["name"] == "eccodes"]
     if public:
         actual = {w["url"].rsplit("/", 1)[-1]: w["hash"] for w in pkg["wheels"]}
