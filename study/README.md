@@ -58,13 +58,14 @@ project declares one exact pin and Python >=3.11. The resolver uses
 The cutoff limits **resolution** only. The release inventory is live and
 can change, in which case the stored fingerprints should be reviewed.
 The locks establish the direct edges above for this resolver configuration.
-We did not install these real packages or test their imports. The two
+The survey itself stops at resolution. The two
 sherpa-onnx versions also differ in other ways. Use the controlled case
 above to isolate the effect of changing a single declaration.
 
-A [one-line Windows build experiment](eccodes/README.md) tests how to
-make the two ecCodes declarations agree while leaving Windows installs
-free of the extra runtime dependency.
+The separate [native ecCodes experiment](eccodes/README.md) goes through
+installation and a GRIB2 round trip. It compares the public release
+with two real rebuilds, tests a one-line change and shows an additional
+failure when the selected runtime version lacks a Linux wheel.
 
 ## Published pairs
 
@@ -75,7 +76,7 @@ compares each embedded METADATA with the corresponding index sidecar.
 Both digests are checked against [the recorded pairs](pairs.json).
 It checks the relevant headers with the standard library independently
 of the CLI and matches the CLI's metadata hashes. The sampled wheels are
-never installed. This step measures declaration differences only.
+never installed by this script. This step measures declaration differences only.
 
 The pairs were selected from public reports, with a later version as a
 control. They are unsuitable for estimating prevalence.

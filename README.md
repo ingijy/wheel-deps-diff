@@ -20,7 +20,9 @@ without its runtime. [uv documents this assumption](https://docs.astral.sh/uv/re
 This example uses generated packages and uv 0.13.13 on Linux x86-64.
 In a [three-release study](study/README.md#published-release-results),
 6 of 7 ecCodes 2.50.1 wheels omitted the conditional dependency on
-`eccodeslib`. A fresh uv lock picked one of the six. We also tested a
+`eccodeslib`. A fresh uv lock picked one of the six. We reproduced the
+Linux import failure and [tested a one-line change with real Windows and
+Linux installs](study/eccodes/README.md). The study also covers a
 sherpa-onnx release before and after an upstream fix.
 
 ## Try it
@@ -32,7 +34,12 @@ python -m pip install https://github.com/ingijy/wheel-deps-diff/releases/downloa
 wheel-deps-diff dist/
 ```
 
-Or run these commands separately from a source checkout.
+Trying this on a release you maintain? Start with a local comparison
+before making it a required check. [Share a trial result](https://github.com/ingijy/wheel-deps-diff/issues/new?template=trial.yml).
+Which line changed your release decision, confused you or made you
+decide against using it? Keep private names, logs and wheels local.
+
+To try the included examples from a source checkout, run each command separately.
 
 ```sh
 python -m pip install .

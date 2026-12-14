@@ -1,0 +1,191 @@
+ecCodes wheel study, 2026-12-14 UTC
+Selected job output with timestamps and terminal colors removed.
+The lock inventory below was extracted separately from the downloaded lock.
+Build revision 4c0c9649b204507efafd22a3f68070f0d2fdeb5f
+First install revision bd15bf900f465e6b510384b43bb7eb44a69b6a9c
+Cutoff comparison revision 5c3f184d166cc403090dfb4c43c2549792973265
+Initial platform check revision 938032f181b20c4f405145719f0a6bd40f51fef8
+Platform comparison revision 53aa036b76dfad160761464eb54ebc6684cac051
+
+Windows build
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49300637742/job/151691695413
+Microsoft Windows Server 2025
+Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261207.335/images/windows/Windows2025-VS2026-Readme.md
+Python 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+git https://github.com/Microsoft/vcpkg.git 828c4e248a7f60233c957a81b24559d30b2235dc
+vcpkg libpng 1.6.59#1
+vcpkg openjpeg 2.5.4
+pip dll-diagnostics 0.0.18
+git https://github.com/MathisRosenhauer/libaec.git 7204505af7d6635734fc12a38d6bd0a6253c9c6d
+git https://github.com/ecmwf/ecbuild.git d27768a2a8e38c2f5e4ac445c716f70475026d0c
+git https://github.com/ecmwf/eccodes.git 4bbc3ab11c81b965f63b8199243ce50ef89c3854
+6ab4443d94751ec39d604c7124ae930504f86de855727d7306e058ca4920d2ca *eccodes/aec.dll
+5cf4e7704a1fea51f2a4ee1b2659b93d7a21647dcae76b9c21a429cb2e358309 *eccodes/eccodes.dll
+17dd3f40d1d50323976c0b14bc6c0e3d9480fa155ce123111e556d54211e7104 *eccodes/eccodes_memfs.dll
+e153cbe21a6a2eb502fc119ee2de6bbea9d51f334478df4d73f90027431acbe3 *eccodes/libpng16.dll
+be3d742e7764eef49c85059cfc8b06928515676d3b806491db4676fd7ff7ef00 *eccodes/libz.dll
+94a88740969bd4d81001143f2f7cc2f1c67cc776c0f9578d4f721b795ff26b45 *eccodes/openjp2.dll
+-python setup.py --binary-wheel bdist_wheel
++DEPEND_ON_ECCODESLIB=1 python setup.py --binary-wheel bdist_wheel
+2fd507893633e7494441b92bcec1b66a664c00a17f9b3efa9166051be58399e4 *wheels/after/eccodes-2.50.1-cp312-cp312-win_amd64.whl
+f287116f32c02bdc7137ad2683845f740a4bd1d6d76cc325f34c3d5550afec62 *wheels/before/eccodes-2.50.1-cp312-cp312-win_amd64.whl
+
+Generic build
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49300637742/job/151691695822
+Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+Python 3.12.16 (main, Oct 26 2026, 02:50:49) [GCC 13.3.0]
+bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12  wheels/eccodes-2.50.1-py3-none-any.whl
+
+First Linux install, no PyPI cutoff on the rebuilt pair
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49302375963/job/151697966466
+before uv.lock sha256: fcb8df0f92430ce26742c3a71b0adf012b1a6f04820374294c708c4a274b51bf
+  expected import failure: Cannot find the ecCodes library
+after uv.lock sha256: 8149d6b0d4631fbec1f5b37f04929e4b075d7e43e13251d9cb9e5854cee34836
+error: Distribution `eccodeslib==2.50.2.36 @ registry+https://pypi.org/simple` can't be installed because it is marked as `--no-build` but has no binary distribution
+
+Selected fields from the first after/uv.lock
+SHA256 8149d6b0d4631fbec1f5b37f04929e4b075d7e43e13251d9cb9e5854cee34836
+eccodeslib 2.50.2.36 10 wheels, sdist False
+  eccodeslib-2.50.2.36-cp311-cp311-macosx_15_0_arm64.whl sha256:3315fa8af2c3f78da7701b493ea61226799c592c0590ba3377f53a07c5f3d7b2
+  eccodeslib-2.50.2.36-cp311-cp311-macosx_15_0_x86_64.whl sha256:2a2da103d8c3d0f4c67537a93128d8e58cf2a99c683cdcd2ee8d59e544cf10d1
+  eccodeslib-2.50.2.36-cp312-cp312-macosx_15_0_arm64.whl sha256:3dbcc0a49fde78d3de9410e7c07ebd386d9986ecaf32eed26f60ddba2c7a6610
+  eccodeslib-2.50.2.36-cp312-cp312-macosx_15_0_x86_64.whl sha256:2bad25eece287ab46d53e0630b9472d4ad863140bc6e55509bc62fa84c9a6287
+  eccodeslib-2.50.2.36-cp313-cp313-macosx_15_0_arm64.whl sha256:0162afe3a33ab42edec7ef01336ac271604159153f5e8c58b24efe2a894c3133
+  eccodeslib-2.50.2.36-cp313-cp313-macosx_15_0_x86_64.whl sha256:6ce4b78fa024301b93d9683d4c77439431a2d88d797e822a305d0ef64f10f26b
+  eccodeslib-2.50.2.36-cp314-cp314-macosx_15_0_arm64.whl sha256:83e3253e059dbfd0a36d3b6e6e9d397ba8398b9127d631314aae78f9a50e4e03
+  eccodeslib-2.50.2.36-cp314-cp314-macosx_15_0_x86_64.whl sha256:19b71618eef5e2786d35cd757257b32dd122b22c91d229bfb797d9160b542532
+  eccodeslib-2.50.2.36-cp315-cp315-macosx_15_0_arm64.whl sha256:48988444abecbb352cfdb11a5a37b9b9fc29370f22713bd2a7d479dd2864b91e
+  eccodeslib-2.50.2.36-cp315-cp315-macosx_15_0_x86_64.whl sha256:b2c7af37ac43508b3272148964f5ed55869f4be0a93175c5c34d9f64d3ae71f9
+eckitlib 2.5.1.36 10 wheels, sdist False
+  eckitlib-2.5.1.36-cp311-cp311-macosx_15_0_arm64.whl sha256:3f5d854897c7046db1c5a3873bdf9e7fab9c90d3dfa1db25a3c8d5680b2ff47a
+  eckitlib-2.5.1.36-cp311-cp311-macosx_15_0_x86_64.whl sha256:5bca388539e958b482ac707ed93bda2b73ec7dc94b7f7e1dbe492ddb4e6fabed
+  eckitlib-2.5.1.36-cp312-cp312-macosx_15_0_arm64.whl sha256:2dd91dd35091434babe82278bd5ce3d8cf712d0afc4aeff16ca302f9922f7819
+  eckitlib-2.5.1.36-cp312-cp312-macosx_15_0_x86_64.whl sha256:04925f1f19eefcb6fb2ad473fb9392444a628535a70c153d97b9d0626555765d
+  eckitlib-2.5.1.36-cp313-cp313-macosx_15_0_arm64.whl sha256:2d1aec9c3296bdd705d6646f5c5f8b9451ddfd03f22f7dd343445c131c88def8
+  eckitlib-2.5.1.36-cp313-cp313-macosx_15_0_x86_64.whl sha256:129350026f0df95a8f0b7e343d786669d6ad2e12280825c67ba9899ccdadef9e
+  eckitlib-2.5.1.36-cp314-cp314-macosx_15_0_arm64.whl sha256:f1c36586d9ab92cb90ea7b445c2decfa6d3cbd3487ad2f3251d9b4d500bc5cfa
+  eckitlib-2.5.1.36-cp314-cp314-macosx_15_0_x86_64.whl sha256:e3d789b44fb0999cc58752a52dd8f7584f6856598b432e6e548b955233ed4586
+  eckitlib-2.5.1.36-cp315-cp315-macosx_15_0_arm64.whl sha256:0301d4947b988b6d26d99d32464f1d11cddab6d10ae43ea6662bdbcc3c8d763e
+  eckitlib-2.5.1.36-cp315-cp315-macosx_15_0_x86_64.whl sha256:39ebd4159f40ee445990a4e94d59be546070992c4354bb911f9aeedb42a5dab0
+
+Fixed cutoff, package comparison and resolver decisions
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49302877355/job/151699540251
+Build: https://github.com/ingijy/wheel-deps-diff/actions/runs/49300637742
+Successfully installed packaging-26.4 uv-0.13.13 wheel-deps-diff-0.1.0
+Linux-7.0.0-1020-azure-x86_64-with-glibc2.39 3.12.16 (main, Oct 26 2026, 02:50:49) [GCC 13.3.0] uv 0.13.13 (x86_64-unknown-linux-gnu)
+wheels/eccodes-2.50.1-py3-none-any.whl bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12 Requires-Dist ['numpy', 'attrs', 'cffi', 'findlibs', 'eccodeslib; platform_system != "Windows"']
+wheels/before/eccodes-2.50.1-cp312-cp312-win_amd64.whl f287116f32c02bdc7137ad2683845f740a4bd1d6d76cc325f34c3d5550afec62 Requires-Dist ['numpy', 'attrs', 'cffi', 'findlibs']
+wheels/after/eccodes-2.50.1-cp312-cp312-win_amd64.whl 2fd507893633e7494441b92bcec1b66a664c00a17f9b3efa9166051be58399e4 Requires-Dist ['numpy', 'attrs', 'cffi', 'findlibs', 'eccodeslib; platform_system != "Windows"']
+before wheel-deps-diff different 1
+before metadata selection: ['DEBUG Selecting: eccodes==2.50.1 [compatible] (eccodes-2.50.1-cp312-cp312-win_amd64.whl)']
+  uv.lock sha256: 582f5c1d413ae6faff206596cc2543e6c0604f9ad9991232e349ed3248670b2c
+  direct lock edges to eccodeslib: []
+after wheel-deps-diff match 0
+after metadata selection: ['DEBUG Selecting: eccodes==2.50.1 [compatible] (eccodes-2.50.1-cp312-cp312-win_amd64.whl)']
+  uv.lock sha256: 454f4ecc3399fe075e776dfbeec62fe585fbf71f338aff96cd48047f6597b430
+  runtime: eccodeslib 2.50.0.34 wheel count: 20 cp312 Linux x86-64 candidates: ['eccodeslib-2.50.0.34-cp312-cp312-manylinux_2_28_x86_64.whl']
+  runtime: eckitlib 2.5.0.34 wheel count: 20 cp312 Linux x86-64 candidates: ['eckitlib-2.5.0.34-cp312-cp312-manylinux_2_28_x86_64.whl']
+  direct lock edges to eccodeslib: [{'name': 'eccodeslib', 'marker': "sys_platform != 'win32'"}]
+published metadata selection: ['DEBUG Selecting: eccodes==2.50.1 [compatible] (eccodes-2.50.1-cp311-cp311-win_amd64.whl)']
+  uv.lock sha256: de0dd570e498c2785128252deac8ece7c43901b48eb68443ff43e4c54bf10293
+  direct lock edges to eccodeslib: []
+
+Fixed cutoff, Linux installs and upstream tests
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49302877355/job/151699808003
+Linux-7.0.0-1018-aws-x86_64-with-glibc2.39 3.12.16 (main, Oct 26 2026, 02:50:49) [GCC 13.3.0] uv 0.13.13 (x86_64-unknown-linux-gnu)
+published uv.lock sha256: de0dd570e498c2785128252deac8ece7c43901b48eb68443ff43e4c54bf10293
+  uv pip check: 1 Checked 6 packages in 36ms
+The package `eccodes` requires `eccodeslib ; sys_platform != 'win32'`, but it's not installed
+  installed: {'attrs': '26.1.0', 'cffi': '2.1.1', 'eccodes': '2.50.1', 'findlibs': '0.1.5', 'numpy': '2.5.5', 'pycparser': '3.12'}
+  installed PyPI wheel: eccodes-2.50.1-py3-none-any.whl metadata sha256: a8f523d096aaeff8ed728d6a61ef95a04845f366d08e52ecda9a60b67c156182
+  expected import failure: Cannot find the ecCodes library
+before uv.lock sha256: 582f5c1d413ae6faff206596cc2543e6c0604f9ad9991232e349ed3248670b2c
+  uv pip check: 1 Checked 6 packages in 35ms
+The package `eccodes` requires `eccodeslib ; sys_platform != 'win32'`, but it's not installed
+  installed: {'attrs': '26.1.0', 'cffi': '2.1.1', 'eccodes': '2.50.1', 'findlibs': '0.1.5', 'numpy': '2.5.5', 'pycparser': '3.12'}
+  installed wheel: eccodes-2.50.1-py3-none-any.whl sha256: bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12
+  expected import failure: Cannot find the ecCodes library
+after uv.lock sha256: 454f4ecc3399fe075e776dfbeec62fe585fbf71f338aff96cd48047f6597b430
+  uv pip check: 0 Checked 8 packages in 35ms
+  installed: {'attrs': '26.1.0', 'cffi': '2.1.1', 'eccodes': '2.50.1', 'eccodeslib': '2.50.0.34', 'eckitlib': '2.5.0.34', 'findlibs': '0.1.5', 'numpy': '2.5.5', 'pycparser': '3.12'}
+  installed wheel: eccodes-2.50.1-py3-none-any.whl sha256: bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12
+  loaded: /home/runner/work/wheel-deps-diff/wheel-deps-diff/cases/after/.venv/lib/python3.12/site-packages/eccodeslib/lib64/libeccodes.so sha256: d6346e10da30c7ac6a6566690b5338ed2bc719d53f7fe4f083eb24b7d4980dbb
+  API version: 2.50.0
+  GRIB2 sample round trip: 179 bytes
+====================== 183 passed, 118 warnings in 2.84s =======================
+
+Fixed cutoff, Windows installs and upstream tests
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49302877355/job/151699809226
+Windows-2025Server-10.0.26100-SP0 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)] uv 0.13.13 (f213d1e48 2026-12-04 x86_64-pc-windows-msvc)
+published uv.lock sha256: de0dd570e498c2785128252deac8ece7c43901b48eb68443ff43e4c54bf10293
+  uv pip check: 0 Checked 6 packages in 88ms
+  installed: {'attrs': '26.1.0', 'cffi': '2.1.1', 'eccodes': '2.50.1', 'findlibs': '0.1.5', 'numpy': '2.5.5', 'pycparser': '3.12'}
+  installed PyPI wheel: eccodes-2.50.1-cp312-cp312-win_amd64.whl metadata sha256: 804e1990c24fa0d2d2c6b70dd10b02ea6e9fae941e76e538e3a1269771a359bc
+  loaded: D:\a\wheel-deps-diff\wheel-deps-diff\cases\published\.venv\Lib\site-packages\eccodes\eccodes.dll sha256: 102e3b49a80a76f31b3697aa377c71f1578244e6202ea99e0d9bfaa0fd5d7d05
+  API version: 2.50.1
+  GRIB2 sample round trip: 179 bytes
+before uv.lock sha256: 582f5c1d413ae6faff206596cc2543e6c0604f9ad9991232e349ed3248670b2c
+  uv pip check: 0 Checked 6 packages in 101ms
+  installed: {'attrs': '26.1.0', 'cffi': '2.1.1', 'eccodes': '2.50.1', 'findlibs': '0.1.5', 'numpy': '2.5.5', 'pycparser': '3.12'}
+  installed wheel: eccodes-2.50.1-cp312-cp312-win_amd64.whl sha256: f287116f32c02bdc7137ad2683845f740a4bd1d6d76cc325f34c3d5550afec62
+  loaded: D:\a\wheel-deps-diff\wheel-deps-diff\cases\before\.venv\Lib\site-packages\eccodes\eccodes.dll sha256: 5cf4e7704a1fea51f2a4ee1b2659b93d7a21647dcae76b9c21a429cb2e358309
+  API version: 2.50.1
+  GRIB2 sample round trip: 179 bytes
+after uv.lock sha256: 454f4ecc3399fe075e776dfbeec62fe585fbf71f338aff96cd48047f6597b430
+  uv pip check: 0 Checked 6 packages in 105ms
+  installed: {'attrs': '26.1.0', 'cffi': '2.1.1', 'eccodes': '2.50.1', 'findlibs': '0.1.5', 'numpy': '2.5.5', 'pycparser': '3.12'}
+  installed wheel: eccodes-2.50.1-cp312-cp312-win_amd64.whl sha256: 2fd507893633e7494441b92bcec1b66a664c00a17f9b3efa9166051be58399e4
+  loaded: D:\a\wheel-deps-diff\wheel-deps-diff\cases\after\.venv\Lib\site-packages\eccodes\eccodes.dll sha256: 5cf4e7704a1fea51f2a4ee1b2659b93d7a21647dcae76b9c21a429cb2e358309
+  API version: 2.50.1
+  GRIB2 sample round trip: 179 bytes
+E   AssertionError: expected one conditional eccodeslib requirement
+1 failed in 0.10s
+1 passed in 0.09s
+SKIPPED [1] test_bufr_data.py:21: Not applicable on Windows
+SKIPPED [1] test_bufr_examples.py:16: Not applicable on Windows
+SKIPPED [1] test_bufr_header.py:18: Not applicable on Windows
+SKIPPED [1] test_bufr_message.py:22: Not applicable on Windows
+SKIPPED [1] test_bufr_workarounds.py:21: Not applicable on Windows
+SKIPPED [1] test_eccodes.py:1072: Not applicable on Windows
+SKIPPED [1] test_highlevel.py:215: Test disabled on Windows
+================= 104 passed, 7 skipped, 53 warnings in 2.31s =================
+
+First platform check, overly strict record count
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49303301005/job/151701057825
+targeted wheel-deps-diff match 0
+  direct lock edges to eccodeslib: [{'name': 'eccodeslib', 'version': '2.50.2.35', 'source': {'registry': 'https://pypi.org/simple'}, 'marker': "sys_platform == 'linux'"}, {'name': 'eccodeslib', 'version': '2.50.2.36', 'source': {'registry': 'https://pypi.org/simple'}, 'marker': "sys_platform != 'linux' and sys_platform != 'win32'"}]
+RuntimeError: unexpected runtime edge count
+
+Explicit Linux target, live PyPI resolver output
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49303585229/job/151702020317
+targeted wheel-deps-diff match 0
+targeted metadata selection: ['DEBUG Selecting: eccodes==2.50.1 [compatible] (eccodes-2.50.1-cp312-cp312-win_amd64.whl)']
+  uv.lock sha256: 026163dbb236a474f16a88908cefdb58dfafce313dba329b1f5e4b8683299736
+  runtime: eccodeslib 2.50.2.35 wheel count: 10 cp312 Linux x86-64 candidates: ['eccodeslib-2.50.2.35-cp312-cp312-manylinux_2_28_x86_64.whl']
+  runtime: eccodeslib 2.50.2.36 wheel count: 10 cp312 Linux x86-64 candidates: []
+  runtime: eckitlib 2.5.1.35 wheel count: 10 cp312 Linux x86-64 candidates: ['eckitlib-2.5.1.35-cp312-cp312-manylinux_2_28_x86_64.whl']
+  runtime: eckitlib 2.5.1.36 wheel count: 10 cp312 Linux x86-64 candidates: []
+  direct lock edges to eccodeslib: [{'name': 'eccodeslib', 'version': '2.50.2.35', 'source': {'registry': 'https://pypi.org/simple'}, 'marker': "sys_platform == 'linux'"}, {'name': 'eccodeslib', 'version': '2.50.2.36', 'source': {'registry': 'https://pypi.org/simple'}, 'marker': "sys_platform != 'linux' and sys_platform != 'win32'"}]
+  Windows: 0 active eccodeslib edge(s)
+  Linux: 1 active eccodeslib edge(s)
+  Darwin: 1 active eccodeslib edge(s)
+
+Explicit Linux target, Linux install
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49303585229/job/151702410429
+targeted uv.lock sha256: 026163dbb236a474f16a88908cefdb58dfafce313dba329b1f5e4b8683299736
+  uv pip check: 0 Checked 8 packages in 51ms
+  installed: {'attrs': '26.1.0', 'cffi': '2.1.1', 'eccodes': '2.50.1', 'eccodeslib': '2.50.2.35', 'eckitlib': '2.5.1.35', 'findlibs': '0.1.5', 'numpy': '2.5.5', 'pycparser': '3.12'}
+  installed wheel: eccodes-2.50.1-py3-none-any.whl sha256: bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12
+  loaded: /home/runner/work/wheel-deps-diff/wheel-deps-diff/cases/targeted/.venv/lib/python3.12/site-packages/eccodeslib/lib64/libeccodes.so sha256: 90f72b1296053403fc9213f6273b572c52f4edf71f156bb67c14ca6c3770b50e
+  API version: 2.50.2
+  GRIB2 sample round trip: 179 bytes
+
+Explicit Linux target, Windows install
+https://github.com/ingijy/wheel-deps-diff/actions/runs/49303585229/job/151702410472
+targeted uv.lock sha256: 026163dbb236a474f16a88908cefdb58dfafce313dba329b1f5e4b8683299736
+  uv pip check: 0 Checked 6 packages in 124ms
+  installed: {'attrs': '26.1.0', 'cffi': '2.1.1', 'eccodes': '2.50.1', 'findlibs': '0.1.5', 'numpy': '2.5.5', 'pycparser': '3.12'}
+  installed wheel: eccodes-2.50.1-cp312-cp312-win_amd64.whl sha256: 2fd507893633e7494441b92bcec1b66a664c00a17f9b3efa9166051be58399e4
+  loaded: D:\a\wheel-deps-diff\wheel-deps-diff\cases\targeted\.venv\Lib\site-packages\eccodes\eccodes.dll sha256: 5cf4e7704a1fea51f2a4ee1b2659b93d7a21647dcae76b9c21a429cb2e358309
+  API version: 2.50.1
+  GRIB2 sample round trip: 179 bytes

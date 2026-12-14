@@ -1,0 +1,34 @@
+name: Share a trial result
+description: Tell us whether a wheel comparison helped you make a release decision.
+title: "[Trial] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Please keep private package names, paths, logs,
+        credentials and wheels out of it. Redacted examples are welcome.
+        A confusing result or a reason to skip the check is useful too.
+  - type: dropdown
+    id: context
+    attributes:
+      label: What did you try?
+      options:
+        - A release or build I help maintain
+        - Another project's published wheels
+        - An example from this repository
+        - I could not run it
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: What did you learn or change?
+      description: Which line helped, misled you or was missing? What would you do before the next release?
+      placeholder: The two markers were equivalent. I checked them by hand and would keep this advisory.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Optional reproduction
+      description: Public release link or a redacted example, checker version, platform and exit code. Include an install result if you have one.

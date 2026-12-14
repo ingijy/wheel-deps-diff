@@ -14,10 +14,14 @@ wheel-deps-diff examples/after
 
 实际发布时，将同一版本的各平台 wheel 文件放入同一层目录，再执行 `wheel-deps-diff dist/`。加上 `--json` 可以获得全部文件名和每份依赖元数据的 SHA-256。返回 2 表示输入不足或无法可靠比较，不能当成验证通过。
 
+如果试过自己维护的项目，欢迎[反馈试用结果](https://github.com/ingijy/wheel-deps-diff/issues/new?template=trial.yml)。哪一行改变了你的发布决定？哪一行误导了你？如果不打算接入，也欢迎说说原因。反馈公开可见，请勿上传私有包名、日志或文件。
+
 要核对已经公开发布的包，可以运行 `wheel-deps-diff --pypi eccodes==2.50.1`。这个选项会把项目名发给 PyPI，按索引公布的 SHA-256 核对每种不同的元数据。摘要相同的文件共用一份已核对的数据。私有项目请只用本地文件。
 
 程序默认离线，仅比较直接依赖、Python 版本范围、声明的可选功能。它还会用若干固定环境演示差异何时生效。分组不代表谁正确，也不预测安装器一定选中哪个包。没有差异时仍需检查实际安装和运行情况。
 
 我们对三个指定版本的 145 个 wheel 索引条目按摘要核对，实际获取了 21 份不同的元数据，并下载 6 个完整包做对照。ecCodes 2.50.1 和 sherpa-onnx 1.13.8 都有两套依赖声明，uv 新生成的锁文件中分别缺少对应运行库的直接依赖。sherpa-onnx 2.0.4 的 73 个包声明一致，锁文件里也有该依赖。这是特意选取的历史案例，无法推断整个 Python 生态的发生率。
+
+在 [ecCodes 原生构建实验](../study/eccodes/README.md)中，Linux 安装命令执行成功，导入时却找不到运行库。给 Windows 包补上现有的非 Windows 依赖条件后，同一份锁文件能让 Linux 装好运行库，Windows 继续使用自带的 DLL。实验还遇到另一种失败。依赖声明已经一致，但选中的运行库版本缺少 Linux 安装包。发布前仍需在目标平台实际安装并测试。
 
 [重现实验](../study/README.md) · [选项和边界](../README.md) · [报告问题](https://github.com/ingijy/wheel-deps-diff/issues)
