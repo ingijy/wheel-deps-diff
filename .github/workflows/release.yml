@@ -1,0 +1,60 @@
+name: Publish GitHub release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.repository == 'ingijy/wheel-deps-diff' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Build and test the wheel
+        run: |
+          python -m pip install --only-binary=:all: packaging==26.4 setuptools==84.2.1 wheel==0.48.0
+          python -m unittest discover -s tests
+          bash ci/build.sh
+          python -m pip install --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          wheel-deps-diff "$GITHUB_WORKSPACE/examples/after"
+          rc=0
+          wheel-deps-diff "$GITHUB_WORKSPACE/examples/before" || rc=$?
+          test "$rc" = 1
+      - name: Require a green push check on this revision and publish once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          run=$(gh run list -w check.yml --commit "$GITHUB_SHA" --event push --limit 1 --json conclusion --jq '.[0].conclusion')
+          test "$run" = success
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -f "dist/wheel_deps_diff-$version-py3-none-any.whl"
+          gh release create "v$version" dist/*.whl dist/SHA256SUMS --target "$GITHUB_SHA" \
+            --title "wheel-deps-diff $version" --notes-file "docs/releases/$version.md"
+      - name: Verify public downloads and install in a fresh environment
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          wheel="wheel_deps_diff-$version-py3-none-any.whl"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version"
+          cd "$RUNNER_TEMP"
+          curl --retry 4 --retry-all-errors -fsSLO "$url/$wheel"
+          curl --retry 4 --retry-all-errors -fsSLO "$url/SHA256SUMS"
+          cmp SHA256SUMS "$GITHUB_WORKSPACE/dist/SHA256SUMS"
+          sha256sum -c SHA256SUMS
+          python -m venv download-check
+          download-check/bin/python -m pip install "$wheel"
+          download-check/bin/wheel-deps-diff "$GITHUB_WORKSPACE/examples/after"
+          rc=0
+          download-check/bin/wheel-deps-diff "$GITHUB_WORKSPACE/examples/before" || rc=$?
+          test "$rc" = 1

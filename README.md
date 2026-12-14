@@ -18,11 +18,21 @@ without its runtime. [uv documents this assumption](https://docs.astral.sh/uv/re
 | [Both declare it with the Linux marker](examples/after) | Yes | Passes | Exit 0 |
 
 This example uses generated packages and uv 0.13.13 on Linux x86-64.
-The [study](study/README.md) also checks fixed pairs of published wheels.
+In a [three-release study](study/README.md#published-release-results),
+6 of 7 ecCodes 2.50.1 wheels omitted the conditional dependency on
+`eccodeslib`. A fresh uv lock picked one of the six. We also tested a
+sherpa-onnx release before and after an upstream fix.
 
 ## Try it
 
-From a checkout in a virtual environment, run the following commands separately.
+Install the [GitHub release](https://github.com/ingijy/wheel-deps-diff/releases/tag/v0.1.0) in a virtual environment.
+
+```sh
+python -m pip install https://github.com/ingijy/wheel-deps-diff/releases/download/v0.1.0/wheel_deps_diff-0.1.0-py3-none-any.whl
+wheel-deps-diff dist/
+```
+
+Or run these commands separately from a source checkout.
 
 ```sh
 python -m pip install .
@@ -69,7 +79,19 @@ Use local mode for private builds.
 ## Add to release CI
 
 Collect all wheel jobs for **one release** in an empty, flat directory.
-After building and before uploading, run the installed command.
+With Python 3.10+ and pip on a Linux runner, insert this step between
+artifact collection and upload.
+
+```yaml
+- uses: ingijy/wheel-deps-diff@v0.1.0
+  with:
+    directory: dist
+```
+
+The action installs a hash-pinned copy of `packaging` in a temporary
+directory. It checks local files, prints the differences, sets the
+`status` output to `match`, `different` or `error`, and fails on either
+of the last two outcomes. For custom markers or JSON, use the CLI.
 
 ```sh
 wheel-deps-diff dist/

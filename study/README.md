@@ -30,12 +30,45 @@ Resolver choices are version-sensitive. If the pinned run changes, the
 script exits with an error. A different resolver can select the Linux
 wheel and avoid the symptom even with different declarations.
 
+## Published release results
+
+[Observed in this CI job](https://github.com/ingijy/wheel-deps-diff/actions/runs/49295476294/job/151673600247)
+on 2026-12-14. A **direct edge** means the named package appears in the
+dependency list of the parent package in `uv.lock`.
+
+| PyPI release | Wheel entries declaring the dependency | Metadata source selected by uv | Direct edge |
+|---|---:|---|---|
+| eccodes 2.50.1 | 1/7 for `eccodeslib` (non-Windows marker) | cp311 Windows x64 | absent |
+| sherpa-onnx 1.13.8 | 58/65 for `sherpa-onnx-core` | cp311 Linux ARMv7 | absent |
+| sherpa-onnx 2.0.4 | 73/73 for `sherpa-onnx-core` | cp311 macOS universal2 | present |
+
+Run `python study/census.py` with the versions above and public internet
+access. The checker reads the PyPI Simple JSON index for one project at
+a time and verifies a sidecar for each distinct SHA-256. The 145 entries
+advertised **3 + 10 + 8 distinct metadata digests** across these releases.
+The index identifies which wheels share each payload. Six full wheels
+were cross-checked below. An index that reports an incorrect shared hash
+could misrepresent the other wheels.
+
+The [script](census.py) hashes a sorted, compact JSON object mapping wheel
+filenames to metadata digests, checks the recorded group sizes, and
+generates a fresh lock for each release in an empty directory. Each
+project declares one exact pin and Python >=3.11. The resolver uses
+`--no-build --no-config --no-cache`, PyPI and a 2026-12-12 UTC cutoff.
+The cutoff limits **resolution** only. The release inventory is live and
+can change, in which case the stored fingerprints should be reviewed.
+The locks establish the direct edges above for this resolver configuration.
+We did not install these real packages or test their imports. The two
+sherpa-onnx versions also differ in other ways. Use the controlled case
+above to isolate the effect of changing a single declaration.
+
 ## Published pairs
 
 Run `python study/pypi_pairs.py` with public internet access. This separate
 [study script](pypi_pairs.py) downloads six wheels from PyPI in temporary
 directories, compares their SHA-256 values to PyPI's release JSON, and
 compares each embedded METADATA with the corresponding index sidecar.
+Both digests are checked against [the recorded pairs](pairs.json).
 It checks the relevant headers with the standard library independently
 of the CLI and matches the CLI's metadata hashes. The sampled wheels are
 never installed. This step measures declaration differences only.

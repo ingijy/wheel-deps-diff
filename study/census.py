@@ -14,6 +14,13 @@ PINS = [("eccodes", "2.50.1", "eccodeslib"),
         ("sherpa-onnx", "2.0.4", "sherpa-onnx-core")]
 
 
+EXPECTED = {
+    ("eccodes", "2.50.1"): ("576deac399aa0e87231520c66151391011eb9724fb66000a6e0af1cdb6dac4c3", [6, 1], False),
+    ("sherpa-onnx", "1.13.8"): ("16f7d180cd771426dff2bd469ee1c1dbb7c29a04db52a33096f16324a74aa8eb", [58, 7], False),
+    ("sherpa-onnx", "2.0.4"): ("4b0d37aab4cd807336f353fb8052b4ff365d2ae542ef011fcf1468b8b2993dd3", [73], True),
+}
+
+
 def report(project, version):
     run = subprocess.run(
         [sys.executable, "-m", "wheel_deps_diff", "--pypi", project + "==" + version,
@@ -38,6 +45,9 @@ def report(project, version):
     print("  source", detail["source"])
     print("  common", detail["common_requirements"])
     print("  scenario differences", {s["target"]: s["differs"] for s in detail["scenarios"]})
+    expected_digest, counts, _ = EXPECTED[project, version]
+    if digest != expected_digest or [len(g["files"]) for g in detail["groups"]] != counts:
+        raise ValueError("the index or normalized group sizes have changed")
     return inventory
 
 
@@ -73,7 +83,8 @@ if __name__ == "__main__":
     for name, pin, dep in PINS:
         print(name, pin)
         all_files.update(report(name, pin))
-        observe_lock(name, pin, dep)
+        if observe_lock(name, pin, dep) != EXPECTED[name, pin][2]:
+            raise ValueError("observed lock edge has changed")
     for wheel, evidence in verified.items():
         if all_files.get(wheel) != evidence["metadata"]:
             raise ValueError(f"index differs from the embedded payload for {wheel}")

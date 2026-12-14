@@ -61,3 +61,28 @@ jobs:
         run: |
           python -m pip install uv==0.13.13
           python study/census.py
+
+  action:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - uses: ./
+        id: after
+        with:
+          directory: examples/after
+      - name: Verify success output and rejection of mismatched wheels
+        env:
+          AFTER: ${{ steps.after.outputs.status }}
+          WHEEL_DIRECTORY: examples/before
+        run: |
+          test "$AFTER" = match
+          rc=0
+          python -I ci/action.py || rc=$?
+          test "$rc" = 1
+          grep -Fxq 'status=different' "$GITHUB_OUTPUT"

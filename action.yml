@@ -1,0 +1,20 @@
+name: Wheel dependency comparison
+description: Check dependency declarations in the wheels of a single Python release.
+inputs:
+  directory:
+    description: Flat directory of wheels under the workspace
+    required: false
+    default: dist
+outputs:
+  status:
+    description: match, different, or error
+    value: ${{ steps.compare.outputs.status }}
+runs:
+  using: composite
+  steps:
+    - name: Compare wheel declarations
+      id: compare
+      shell: bash
+      env:
+        WHEEL_DIRECTORY: ${{ inputs.directory }}
+      run: python -I "$GITHUB_ACTION_PATH/ci/action.py"

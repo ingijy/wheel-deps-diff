@@ -2,7 +2,7 @@
 
 同一版本的 Windows 和 Linux 安装包都可能单独装得好好的，但项目生成一份跨平台通用的依赖锁文件时，uv 可能只读取其中一个包的依赖说明。假如 Windows 包省略了 Linux 需要的运行库，最后在 Linux 上就可能漏装。
 
-在代码仓库根目录，用 Python 3.10 以上的虚拟环境分别运行以下命令。
+[下载发布版](https://github.com/ingijy/wheel-deps-diff/releases/tag/v0.1.0)后，可以直接用 `python -m pip install` 安装下载的 wheel。也可以在代码仓库根目录，用 Python 3.10 及以上的虚拟环境分别运行以下命令。
 
 ```sh
 python -m pip install .
@@ -17,5 +17,7 @@ wheel-deps-diff examples/after
 要核对已经公开发布的包，可以运行 `wheel-deps-diff --pypi eccodes==2.50.1`。这个选项会把项目名发给 PyPI，按索引公布的 SHA-256 核对每种不同的元数据。摘要相同的文件共用一份已核对的数据。私有项目请只用本地文件。
 
 程序默认离线，仅比较直接依赖、Python 版本范围、声明的可选功能。它还会用若干固定环境演示差异何时生效。分组不代表谁正确，也不预测安装器一定选中哪个包。没有差异时仍需检查实际安装和运行情况。
+
+我们对三个指定版本的 145 个 wheel 索引条目按摘要核对，实际获取了 21 份不同的元数据，并下载 6 个完整包做对照。ecCodes 2.50.1 和 sherpa-onnx 1.13.8 都有两套依赖声明，uv 新生成的锁文件中分别缺少对应运行库的直接依赖。sherpa-onnx 2.0.4 的 73 个包声明一致，锁文件里也有该依赖。这是特意选取的历史案例，无法推断整个 Python 生态的发生率。
 
 [重现实验](../study/README.md) · [选项和边界](../README.md) · [报告问题](https://github.com/ingijy/wheel-deps-diff/issues)
