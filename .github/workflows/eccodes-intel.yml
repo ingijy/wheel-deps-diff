@@ -1,0 +1,79 @@
+name: Read a GRIB2 sample on macOS Intel with the Linux-generated ecCodes lock
+on:
+  push:
+    branches: [study/eccodes-intel]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: macos-15-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ingijy/eccodes-python
+          ref: 5eba418daf9eed9e56c708f08cfb3e25cf295503
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: '49302877355'
+          name: frozen-consumers
+          path: cases
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check the unmodified portable locks before installing
+        run: |
+          sw_vers
+          uname -m
+          python -m pip install uv==0.13.13
+          shasum -a 256 -c - <<'SHA'
+          582f5c1d413ae6faff206596cc2543e6c0604f9ad9991232e349ed3248670b2c  cases/before/uv.lock
+          454f4ecc3399fe075e776dfbeec62fe585fbf71f338aff96cd48047f6597b430  cases/after/uv.lock
+          SHA
+          for phase in before after; do
+            (
+              cd "cases/$phase"
+              echo 'bb58eb1e00c2617f6159ce4635609316e1797f3393afac2ffd4505ab716fdd12  simple/eccodes/eccodes-2.50.1-py3-none-any.whl' | shasum -a 256 -c -
+              uv sync --frozen --no-build --no-cache --python 3.12
+              rc=0
+              uv pip check --python .venv/bin/python > check.log 2>&1 || rc=$?
+              cat check.log
+              if [[ $phase == before ]]; then
+                test "$rc" = 1
+                grep eccodeslib check.log
+              else
+                test "$rc" = 0
+              fi
+            )
+          done
+      - name: Check the loaded library and GRIB2 round trip
+        working-directory: cases/after
+        run: |
+          .venv/bin/python -I - <<'PY'
+          from pathlib import Path
+          import sys, platform, eccodes
+          library = Path(eccodes.codes_get_library_path()).resolve()
+          print(platform.platform(), eccodes.codes_get_api_version(), library)
+          assert library.is_relative_to(Path(sys.prefix).resolve()) and 'eccodeslib' in library.parts
+          assert platform.machine() == "x86_64"
+          sample = eccodes.codes_grib_new_from_samples("GRIB2")
+          try:
+              message = eccodes.codes_get_message(sample)
+          finally:
+              eccodes.codes_release(sample)
+          decoded = eccodes.codes_new_from_message(message)
+          try:
+              assert eccodes.codes_get(decoded, "edition") == 2
+              print("GRIB2 sample round trip:", len(message), "bytes")
+          finally:
+              eccodes.codes_release(decoded)
+          PY
+      - name: Run the candidate tests against the installed distribution
+        run: |
+          py="$PWD/cases/after/.venv/bin/python"
+          uv pip install --python "$py" pytest==9.0.3
+          cd tests
+          "$py" -I -m pytest -o addopts= -q -rs --tb=short
