@@ -1,0 +1,59 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, python: "3.10", packaging: "25.0"}
+          - {os: ubuntu-24.04, python: "3.12", packaging: "26.4"}
+          - {os: windows-latest, python: "3.14", packaging: "26.4"}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install packaging==${{ matrix.packaging }}
+      - run: python -m unittest discover -s tests -v
+      - name: Install the built wheel and run the entry point away from the checkout
+        shell: bash
+        run: |
+          python -m pip wheel . --no-deps -w dist
+          python -m pip install --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          wheel-deps-diff "$GITHUB_WORKSPACE/examples/after"
+          rc=0
+          wheel-deps-diff "$GITHUB_WORKSPACE/examples/before" || rc=$?
+          test "$rc" = 1
+      - name: Reproduce missing dependency and corrected lock offline
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install uv==0.13.13
+          python study/reproduce_uv.py
+
+  published-pairs:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install packaging==26.4
+      - name: Verify published wheel digests, sidecars and expected dependency differences
+        run: python study/pypi_pairs.py

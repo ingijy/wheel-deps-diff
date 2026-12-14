@@ -1,0 +1,2 @@
+* text=auto eol=lf
+*.whl.metadata text eol=lf whitespace=-blank-at-eof

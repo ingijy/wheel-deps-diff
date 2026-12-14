@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wheel-deps-diff"
+version = "0.1.0"
+description = "Compare dependency declarations across wheels of one release before creating a universal lock."
+requires-python = ">=3.10"
+dependencies = ["packaging>=25"]
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["wheel", "packaging", "uv", "dependencies", "release"]
+
+[project.urls]
+Repository = "https://github.com/ingijy/wheel-deps-diff"
+Issues = "https://github.com/ingijy/wheel-deps-diff/issues"
+
+[project.scripts]
+wheel-deps-diff = "wheel_deps_diff.cli:main"
+
+[tool.setuptools]
+packages = ["wheel_deps_diff"]

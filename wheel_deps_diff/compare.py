@@ -1,0 +1,106 @@
+"""Group equal declarations, then compare their effects under identical markers."""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+
+from packaging.markers import UndefinedComparison, UndefinedEnvironmentName
+from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
+from packaging.utils import canonicalize_name
+
+from .artifacts import Artifact, InputError
+
+# Explicit samples keep marker evaluation independent of the runner.
+PROFILES = {
+    "linux-x64": ("Linux", "linux", "x86_64", "6.1.0", "#1 SMP"),
+    "linux-arm64": ("Linux", "linux", "aarch64", "6.1.0", "#1 SMP"),
+    "windows-x64": ("Windows", "win32", "AMD64", "10", "10.0.19045"),
+    "macos-arm64": ("Darwin", "darwin", "arm64", "23.0.0", "Darwin Kernel Version 23.0.0"),
+}
+DEFAULT_TARGETS = ("linux-x64@3.12.0", "windows-x64@3.12.0", "macos-arm64@3.12.0")
+
+
+def environment(target: str) -> dict[str, str]:
+    profile, _, version = target.partition("@")
+    if profile not in PROFILES or not re.fullmatch(r"3\.[0-9]{1,2}\.[0-9]{1,3}", version):
+        raise InputError("expected PROFILE@3.MINOR.PATCH, e.g. linux-arm64@3.12.8")
+    system, platform, machine, release, build = PROFILES[profile]
+    return {
+        "implementation_name": "cpython",
+        "implementation_version": version,
+        "os_name": "nt" if platform == "win32" else "posix",
+        "platform_machine": machine,
+        "platform_release": release,
+        "platform_system": system,
+        "platform_version": build,
+        "platform_python_implementation": "CPython",
+        "python_full_version": version,
+        "python_version": version.rsplit(".", 1)[0],
+        "sys_platform": platform,
+    }
+
+
+def active(item: Artifact, env: dict[str, str], extras: list[str]) -> set[str]:
+    result = set()
+    for declaration in item.dependencies:
+        req = Requirement(declaration)
+        try:
+            applies = req.marker is None or any(
+                req.marker.evaluate({**env, "extra": extra}) for extra in ["", *extras]
+            )
+        except (UndefinedComparison, UndefinedEnvironmentName, KeyError, ValueError) as exc:
+            raise InputError(f"cannot evaluate a marker ({type(exc).__name__})") from None
+        if applies:
+            req.marker = None
+            result.add(str(req))
+    return result
+
+
+def compare(artifacts: list[Artifact], targets: list[str], extras: list[str]) -> dict:
+    try:
+        extras = sorted({canonicalize_name(extra, validate=True) for extra in extras})
+    except ValueError:
+        raise InputError("invalid extra name") from None
+    provided = set().union(*(a.extras for a in artifacts))
+    if set(extras) - provided:
+        raise InputError("a requested extra is absent from all wheels")
+
+    buckets = defaultdict(list)
+    for a in artifacts:
+        buckets[(a.python, a.extras, a.dependencies)].append(a)
+    groups = sorted(buckets.values(), key=lambda g: (-len(g), g[0].filename))
+    samples = [group[0] for group in groups]
+    common = set.intersection(*(set(a.dependencies) for a in samples))
+    details = []
+    for number, group in enumerate(groups, 1):
+        a = group[0]
+        details.append({
+            "id": number,
+            "files": [{"name": f.filename, "metadata_sha256": f.sha256} for f in group],
+            "requires_python": a.python,
+            "provides_extra": list(a.extras),
+            "distinct_requirements": sorted(set(a.dependencies) - common),
+        })
+
+    scenarios = []
+    for target in sorted(set(targets or DEFAULT_TARGETS)):
+        env = environment(target)
+        enabled = [active(a, env, extras) for a in samples]
+        shared = set.intersection(*enabled)
+        allowed = [SpecifierSet(a.python).contains(env["python_full_version"]) for a in samples]
+        rows = [
+            {"group": i, "python_allowed": ok, "distinct_active": sorted(reqs - shared),
+             "undeclared_extras": sorted(set(extras) - set(a.extras))}
+            for i, (a, reqs, ok) in enumerate(zip(samples, enabled, allowed), 1)
+        ]
+        differs = any(row["distinct_active"] or row["undeclared_extras"] for row in rows)
+        scenarios.append({"target": target, "differs": differs or len(set(allowed)) > 1,
+                          "groups": rows})
+    return {
+        "schema": 1, "project": samples[0].name, "version": str(samples[0].version),
+        "status": "different" if len(groups) > 1 else "match",
+        "wheel_count": len(artifacts), "common_requirements": sorted(common),
+        "groups": details, "extras": extras, "scenarios": scenarios,
+    }

@@ -1,0 +1,19 @@
+# 发布前检查不同平台的 Python 包
+
+同一版本的 Windows 和 Linux 安装包都可能单独装得好好的，但项目生成一份跨平台通用的依赖锁文件时，uv 可能只读取其中一个包的依赖说明。假如 Windows 包省略了 Linux 需要的运行库，最后在 Linux 上就可能漏装。
+
+在代码仓库根目录，用 Python 3.10 以上的虚拟环境分别运行以下命令。
+
+```sh
+python -m pip install .
+wheel-deps-diff examples/before
+wheel-deps-diff examples/after
+```
+
+第一条检查预期返回 1。报告里 G1 代表 Windows 包，G2 代表 Linux 包。同样假设在 Linux 上使用时，G2 比 G1 多出一个依赖。第二条检查返回 0。修复方法是在两个包中都写入 `runtime-demo==1.0; sys_platform == "linux"`。条件仍然保证只有 Linux 使用这个依赖。
+
+实际发布时，将同一版本的各平台 wheel 文件放入同一层目录，再执行 `wheel-deps-diff dist/`。加上 `--json` 可以获得全部文件名和每份依赖元数据的 SHA-256。返回 2 表示输入不足或无法可靠比较，不能当成验证通过。
+
+程序默认离线，仅比较直接依赖、Python 版本范围、声明的可选功能。它还会用若干固定环境演示差异何时生效。分组不代表谁正确，也不预测安装器一定选中哪个包。没有差异时仍需检查实际安装和运行情况。
+
+[重现实验](../study/README.md) · [选项和边界](../README.md) · [报告问题](https://github.com/ingijy/wheel-deps-diff/issues)

@@ -1,2 +1,104 @@
 # wheel-deps-diff
-Check whether Python wheels from one release declare different dependencies before publishing. Offline CLI, marker comparisons and a reproducible uv lock failure.
+
+[![Check](https://github.com/ingijy/wheel-deps-diff/actions/workflows/check.yml/badge.svg)](https://github.com/ingijy/wheel-deps-diff/actions/workflows/check.yml)
+[中文说明](docs/zh.md) · [Reproduce the lock failure](study/README.md) · [Contributing](CONTRIBUTING.md)
+
+**Would a universal lock miss a dependency if it read a different wheel?**
+Compare the wheels from one Python release before uploading them. Works
+offline on local files. Requires Python 3.10+ and `packaging>=25`.
+
+A Windows wheel omits a Linux-only runtime. A Linux wheel declares it.
+Both can install correctly in isolation. A universal resolver can read
+the first wheel to lock dependencies, then install the second wheel
+without its runtime. [uv documents this assumption](https://docs.astral.sh/uv/reference/internals/resolver/#metadata-consistency).
+
+| Same two wheel targets, same package version | Lock includes runtime on Linux | `uv pip check` | Checker |
+|---|---|---|---|
+| [One wheel declares the runtime](examples/before) | No | Fails | Exit 1 |
+| [Both declare it with the Linux marker](examples/after) | Yes | Passes | Exit 0 |
+
+This example uses generated packages and uv 0.13.13 on Linux x86-64.
+The [study](study/README.md) also checks fixed pairs of published wheels.
+
+## Try it
+
+From a checkout in a virtual environment, run the following commands separately.
+
+```sh
+python -m pip install .
+wheel-deps-diff examples/before  # expected exit 1
+wheel-deps-diff examples/after   # expected exit 0
+```
+
+The first report groups the Windows and Linux builds separately.
+It evaluates both declarations on the **same** target at a time.
+
+```text
+  linux-x64@3.12.0
+    G1  -
+    G2  runtime-demo==1.0
+  macos-arm64@3.12.0  no difference
+  windows-x64@3.12.0  no difference
+```
+
+Here `-` means no active requirement outside the intersection. On Linux,
+reading G1 in place of G2 loses the runtime. Declare
+`runtime-demo==1.0; sys_platform == "linux"` in **both** builds.
+The marker keeps Windows installs free of that dependency. Check whether
+your particular platform difference can be expressed with markers before
+changing a real package.
+
+## Add to release CI
+
+Collect all wheel jobs for **one release** in an empty, flat directory.
+After building and before uploading, run the installed command.
+
+```sh
+wheel-deps-diff dist/
+wheel-deps-diff dist/ --target linux-arm64@3.12.8 --target windows-x64@3.12.8 --json
+```
+
+| Exit | Meaning |
+|---|---|
+| 0 | All supplied wheels agree on the compared declarations. |
+| 1 | At least two groups differ. Inspect the files and marker scenarios. |
+| 2 | Comparison incomplete. Check input, version, extras and target syntax. |
+
+A directory selects `.whl` and `.whl.metadata` files directly inside it.
+You can also pass explicit files. Supply at least two different wheel
+filenames. A wheel and its own sidecar count as a duplicate. Mixed releases
+and unsupported direct URL requirements stop the check. The program reads
+at most 4 MiB of metadata per file plus one byte for the limit check.
+It never installs or imports the packages being compared.
+
+Use `--json` for every filename, the SHA-256 of each METADATA payload,
+common requirements, group differences and projections. JSON schema 1
+uses local group numbers, ordered by decreasing group size then filename.
+No group is assumed correct. Review output before sharing private names.
+
+## What counts as a difference?
+
+- Compare `Requires-Dist`, `Requires-Python` and `Provides-Extra` after
+  parsing. Normalize distribution and extra names, de-duplicate requirements,
+  ignore header order, and use `packaging` for marker and specifier rendering.
+  Logically equivalent expressions can still be spelled differently.
+- By default, sample CPython 3.12.0 on Linux x64, Windows x64 and macOS
+  arm64. Repeated `--target PROFILE@3.X.Y` replaces the defaults. Profiles
+  are `linux-x64`, `linux-arm64`, `windows-x64`, `macos-arm64`.
+  [All marker values](wheel_deps_diff/compare.py) are fixed for repeatability.
+- Repeated `--extra NAME` adds the union of base and individually selected
+  extra dependencies. Missing extra declarations are flagged. A requested
+  extra missing from every input is an error. Python exclusions are
+  displayed alongside the hypothetical requirement differences.
+- The exit code measures declaration agreement even when **none** of the
+  chosen environments activates a difference. Marker samples do not
+  model wheel compatibility, resolver selection, conflicting constraints,
+  binary imports, source distributions or transitive dependencies.
+
+A difference signals a potential universal-lock problem. Python packaging
+[allows some metadata variation](https://packaging.python.org/en/latest/specifications/core-metadata/#dynamic-multiple-use).
+Agreement cannot detect a dependency omitted from every build or a missing
+wheel job. Use this alongside install tests on supported platforms.
+
+The initial implementation, examples and tests were developed with OpenAI
+Codex. The study separates synthetic runs from published artifact checks.
