@@ -80,6 +80,12 @@ the default 3.12 samples. Try `--target linux-x64@3.14.1` or the relevant
 `--extra` before deciding whether to block a release. The development
 version adds a reminder in this situation. v0.1.0 has the same exit codes.
 
+**Check the Python range first.** If every wheel requires Python 3.13+
+and only one declares a runtime for 3.13+, v0.1.0 shows “no difference”
+on all three default targets. Run `wheel-deps-diff dist/ --target linux-x64@3.13.0`
+to see the missing runtime. The development version flags targets excluded
+by every group's `Requires-Python`, even when declarations match.
+
 ## Check a public release
 
 You can also inspect a public project without downloading its full wheels.

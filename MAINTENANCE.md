@@ -42,6 +42,37 @@ establish adoption. An upstream contribution gets its own entry.
 
 ## Decisions and results
 
+### 2026-12-15 · Check whether the sampled Python versions are supported
+
+In a [synthetic pair](tests/test_cli.py), both wheels require Python
+3.13+ and only one declares a runtime conditional on Python 3.13+.
+v0.1.0 returned 1 but printed “no difference” for all three 3.12 targets.
+With `--target linux-x64@3.13.0` the runtime difference appeared.
+The development CLI now flags targets excluded by every group, including
+when declarations match. It still shows hypothetical differences and
+does not change which targets are evaluated.
+
+Both new tests failed on [the previous revision](https://github.com/ingijy/wheel-deps-diff/commit/d7558d89e70c6ea955fcfe8b1850e8a96c3f8897)
+before the display fix. All 24 passed locally afterward. On Linux x64,
+CPython 3.12.16 and packaging 26.4, a rebuild from the
+[v0.1.0 tag](https://github.com/ingijy/wheel-deps-diff/releases/tag/v0.1.0)
+matched the release wheel's SHA-256. Separate installs of that wheel and
+the development build gave identical exit codes and byte-identical JSON
+for the four earlier inputs and both runs of the new pair.
+
+The eight offline cases with uv 0.13.15 reproduced the
+[uv 0.13.13 results](https://github.com/ingijy/wheel-deps-diff/actions/runs/49350323459/job/151869530446).
+The [published sample check](https://github.com/ingijy/wheel-deps-diff/actions/runs/49350323459/job/151869529841)
+still covered 145 wheels across three releases. The earlier cancelled
+macOS job was followed by a [passing arm64 run](https://github.com/ingijy/wheel-deps-diff/actions/runs/49350162238/job/151868934778).
+The [Intel run](https://github.com/ingijy/wheel-deps-diff/actions/runs/49350652046/job/151870698113)
+also verified a GRIB2 round trip with the corrected lock.
+
+These are project-side checks assisted by OpenAI Codex. At the next
+trial, check whether the reviewer identifies a supported target before
+interpreting the sampled dependencies. Recheck [ecCodes #186](https://github.com/ecmwf/eccodes-python/pull/186)
+and [#150](https://github.com/ecmwf/eccodes-python/issues/150) on 2026-12-18.
+
 ### 2026-12-15 · Two consumers of the same release
 
 [ecCodes PR #186](https://github.com/ecmwf/eccodes-python/pull/186)

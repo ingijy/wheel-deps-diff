@@ -100,6 +100,46 @@ class WheelTests(unittest.TestCase):
         self.assertNotIn("no active difference", self.call(1, example, as_json=False))
         self.assertNotIn("Exit 1", self.call(0, EXAMPLES / "after", as_json=False))
 
+    def test_excluded_python_can_hide_a_missing_runtime(self):
+        floor = "Requires-Python: >=3.13\n"
+        self.side("win_amd64", floor)
+        self.side("any", floor + 'Requires-Dist: runtime-demo; python_version >= "3.13"\n')
+        report = self.call(1, self.folder)
+        for scenario in report["scenarios"]:
+            self.assertFalse(scenario["differs"])
+            self.assertFalse(any(g["python_allowed"] for g in scenario["groups"]))
+        default = self.call(1, self.folder, as_json=False)
+        self.assertNotIn("no difference", default)
+        self.assertIn("Requires-Python", default)
+        self.assertIn("--target", default)
+
+        args = ("--target", "linux-x64@3.12.0", "--target", "linux-x64@3.13.0")
+        old, new = self.call(1, self.folder, *args)["scenarios"]
+        self.assertFalse(old["differs"])
+        self.assertEqual([row["distinct_active"] for row in new["groups"]],
+                         [["runtime-demo"], []])
+        mixed = self.call(1, self.folder, *args, as_json=False)
+        self.assertIn("linux-x64@3.12.0  excluded by Requires-Python", mixed)
+        self.assertIn("linux-x64@3.13.0\n    G1  runtime-demo", mixed)
+
+        # Keep hypothetical differences visible even outside the Python range.
+        self.side("any", floor + "Requires-Dist: runtime-demo\n")
+        self.assertIn("runtime-demo [Python excluded]", self.call(1, self.folder, as_json=False))
+
+    def test_matching_declarations_do_not_guarantee_python_support(self):
+        for tag in ("any", "win_amd64"):
+            self.side(tag, "Requires-Python: >=3.13\n")
+        output = self.call(0, self.folder, as_json=False)
+        self.assertIn("MATCH", output)
+        self.assertIn("Requires-Python", output)
+        self.assertIn("--target", output)
+        mixed = self.call(0, self.folder, "--target", "linux-x64@3.12.0",
+                          "--target", "linux-x64@3.13.0", as_json=False)
+        self.assertIn("linux-x64@3.12.0", mixed)
+        self.assertNotIn("linux-x64@3.13.0", mixed)
+        supported = self.call(0, self.folder, "--target", "linux-x64@3.13.0", as_json=False)
+        self.assertNotIn("excluded", supported)
+
     def test_cross_platform_and_patch(self):
         self.side("any", "Requires-Dist: core; platform_machine == 'aarch64' and\n"
                   " python_full_version > '3.12.1'\n")

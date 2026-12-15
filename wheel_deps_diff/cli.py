@@ -23,7 +23,14 @@ def describe(report: dict) -> str:
         info = report["source"]
         lines.append(f'PyPI | {info["verified_metadata_payloads"]} distinct metadata digests '
                      f'verified | {len(info["yanked_wheels"])} yanked wheel(s) included')
+    scenarios = report["scenarios"]
+    excluded = {
+        s["target"] for s in scenarios if not any(row["python_allowed"] for row in s["groups"])
+    }
     if len(groups) == 1:
+        if excluded:
+            lines.append("Targets excluded by Requires-Python: " + ", ".join(sorted(excluded)))
+            lines.append("Use --target with a supported Python version.")
         return "\n".join(lines)
     lines.append("Only requirements outside the intersection are shown.")
     for g in groups:
@@ -35,10 +42,11 @@ def describe(report: dict) -> str:
         lines.extend("      " + dep for dep in g["distinct_requirements"])
     lines.append("Active differences under the same markers "
                  f'(extras: {", ".join(report["extras"]) or "none"}):')
-    for scenario in report["scenarios"]:
+    for scenario in scenarios:
         target = scenario["target"]
         if not scenario["differs"]:
-            lines.append(f"  {target}  no difference")
+            label = "excluded by Requires-Python" if target in excluded else "no difference"
+            lines.append(f"  {target}  {label}")
             continue
         lines.append(f"  {target}")
         for row in scenario["groups"]:
@@ -48,7 +56,10 @@ def describe(report: dict) -> str:
             if row["undeclared_extras"]:
                 value += " [undeclared extras: " + ", ".join(row["undeclared_extras"]) + "]"
             lines.append(f'    G{row["group"]}  {value}')
-    if not any(s["differs"] for s in report["scenarios"]):
+    if len(excluded) == len(scenarios):
+        lines.append("Exit 1 reports different declarations. "
+                     "Use --target with a supported Python version.")
+    elif not any(s["differs"] for s in scenarios):
         lines.append("Exit 1 reports different declarations. "
                      "The selected targets show no active difference.")
         lines.append("Review the conditions and try --target or --extra for your build.")
