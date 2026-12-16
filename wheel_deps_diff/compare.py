@@ -92,12 +92,12 @@ def _reject_unsupported_extra_operators(marker: object) -> None:
             previous = tokens[position - 1]
             if previous[0] == "operator":
                 adjacent.append(previous[1])
-            elif previous == ("word", "in"):
-                adjacent.append("in")
             elif position > 1 and tokens[position - 2:position] == [
                 ("word", "not"), ("word", "in")
             ]:
                 adjacent.append("not in")
+            elif previous == ("word", "in"):
+                adjacent.append("in")
         if position + 1 < len(tokens):
             following = tokens[position + 1]
             if following[0] == "operator":
