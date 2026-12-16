@@ -46,11 +46,11 @@ def _reject_unsupported_extra_operators(marker: object) -> None:
     if marker is None:
         return
     expression = str(marker)
-    operators = r"(===|~=|==|!=|<=|>=|<|>|not\\s+in|in)"
+    operators = r"(===|~=|==|!=|<=|>=|<|>|not\s+in|in)"
     found = re.findall(
-        rf"\\bextra\\s*{operators}(?=\\s|['\\\"])", expression
+        rf"\bextra\s*{operators}(?=\s|['\\"])", expression
     ) + re.findall(
-        rf"{operators}\\s*\\bextra\\b", expression
+        rf"{operators}\s*\bextra\b", expression
     )
     if any(operator != "==" for operator in found):
         raise InputError(
