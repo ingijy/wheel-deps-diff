@@ -17,8 +17,8 @@ permissions:
 
 jobs:
   runtime:
-    name: Pillow 13.0.0 / \${{ matrix.os }}
-    runs-on: \${{ matrix.os }}
+    name: Pillow 13.0.0 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
