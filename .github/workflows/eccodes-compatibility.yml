@@ -38,6 +38,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ecmwf/eccodes-python
+          ref: ${{ matrix.bindings }}
+          path: upstream
+          persist-credentials: false
+
       - name: Install exact binding and native-library distributions
         env:
           BINDINGS_VERSION: ${{ matrix.bindings }}
@@ -50,3 +57,14 @@ jobs:
           BINDINGS_VERSION: ${{ matrix.bindings }}
           LIBRARY_VERSION: ${{ matrix.library }}
         run: python study/eccodes/version_probe.py
+
+      - name: Install upstream test runner
+        run: python -m pip install pytest
+
+      - name: Run upstream tests against the installed distributions
+        working-directory: ${{ runner.temp }}
+        env:
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: |
+          python -c "import eccodes; from pathlib import Path; p=Path(eccodes.__file__).resolve(); print(p); assert 'site-packages' in str(p), p"
+          python -m pytest --import-mode=importlib -q "$GITHUB_WORKSPACE/upstream/tests/test_eccodes.py"
