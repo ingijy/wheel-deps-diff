@@ -165,7 +165,7 @@ class WheelTests(unittest.TestCase):
                   "Requires-Dist: joined; extra == 'dev' and extra == 'docs'\n")
         self.side("win_amd64", "Provides-Extra: dev\nProvides-Extra: docs\n")
         report = self.call(1, "--extra", "dev", "--extra", "docs", self.folder)
-        active = [group["distinct_requirements"] for group in report["groups"]]
+        active = [group["distinct_active"] for group in report["scenarios"][0]["groups"]]
         self.assertIn(["joined"], active)
 
     def test_unsupported_negative_extra_markers_fail_closed(self):
