@@ -37,3 +37,17 @@ completed the live trial successfully:
 - The tool reported `match`; no active dependency differences appeared in the Linux x86-64, Linux ARM64, Windows x64 or macOS ARM64 marker scenarios.
 
 This is an external real-release metadata-path check, not evidence that all 82 wheels install or run correctly on those four targets. The result is specific to the PyPI metadata observed on 2026-12-16; the trial should be rerun if the release index or checker behavior changes.
+
+
+## Runtime cross-check
+
+The metadata-only trial is paired with a separate [runtime smoke test](pypi_pillow_runtime.py)
+on Ubuntu 24.04, Windows 2022 and macOS 15 with CPython 3.12. It installs
+the exact Pillow 13.0.0 release and creates, encodes, decodes and re-encodes
+a tiny in-memory PNG, checking dimensions and a known pixel value.
+
+This is a deliberately small runtime control. It verifies one common image
+operation on three hosted operating systems; it does not exhaust Pillow's
+codecs, native acceleration, image formats or CPU architectures. The
+metadata result and runtime result are reported separately and should not
+be conflated.
