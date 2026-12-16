@@ -16,7 +16,7 @@ jobs:
           - {os: ubuntu-24.04, python: "3.10", packaging: "26.4"}
           - {os: ubuntu-24.04, python: "3.12", packaging: "26.4"}
           - {os: windows-latest, python: "3.14", packaging: "26.4"}
-          - {os: macos-14, python: "3.12", packaging: "26.4"}
+          - {os: macos-15, python: "3.12", packaging: "26.4"}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 6
     steps:
