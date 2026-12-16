@@ -88,6 +88,8 @@ failure when the selected runtime version lacks a Linux wheel.
 
 The separate [ecCodes binding/library version compatibility study](eccodes/version-compatibility.md) investigates [ecCodes Python issue #157](https://github.com/ecmwf/eccodes-python/issues/157). It tests whether a version mismatch is functionally incompatible; this is distinct from the per-wheel metadata omission studied in #150.
 
+The separate [Pillow 13.0.0 trial](pypi_pillow_trial.md) exercises the live PyPI metadata path against a large third-party wheel release. It checks metadata sidecars only; it does not install Pillow or claim runtime compatibility.
+
 ## Published pairs
 
 Run `python study/pypi_pairs.py` with public internet access. This separate
