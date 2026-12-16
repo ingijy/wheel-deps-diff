@@ -42,14 +42,39 @@ def environment(target: str) -> dict[str, str]:
     }
 
 
+def _reject_unsupported_extra_operators(marker: object) -> None:
+    if marker is None:
+        return
+    expression = str(marker)
+    operators = r"(===|~=|==|!=|<=|>=|<|>|not\s+in|in)"
+    found = re.findall(
+        rf"\bextra\s*{operators}(?=\s|[\x22\x27])", expression
+    ) + re.findall(
+        rf"{operators}\s*\bextra\b", expression
+    )
+    if any(operator != "==" for operator in found):
+        raise InputError(
+            "unsupported extra marker operator; only extra == \"name\" is supported"
+        )
+
+
 def active(item: Artifact, env: dict[str, str], extras: list[str]) -> set[str]:
     result = set()
     for declaration in item.dependencies:
         req = Requirement(declaration)
         try:
-            applies = req.marker is None or any(
-                req.marker.evaluate({**env, "extra": extra}) for extra in ["", *extras]
-            )
+            if req.marker is None:
+                applies = True
+            else:
+                _reject_unsupported_extra_operators(req.marker)
+                # Base metadata may use the legacy extra == "" spelling.
+                # Selected extras are evaluated as a set, not as unrelated
+                # scalar contexts, so conjunctions across requested extras work.
+                base_applies = req.marker.evaluate({**env, "extra": ""})
+                extras_apply = bool(extras) and req.marker.evaluate(
+                    {**env, "extra": frozenset(extras)}
+                )
+                applies = base_applies or extras_apply
         except (UndefinedComparison, UndefinedEnvironmentName, KeyError, ValueError) as exc:
             raise InputError(f"cannot evaluate a marker ({type(exc).__name__})") from None
         if applies:
