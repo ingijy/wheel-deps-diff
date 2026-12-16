@@ -17,9 +17,11 @@ asked for evidence that the versions need to be restricted.
 
 The workflow installs exact public PyPI distributions in isolated Ubuntu
 CPython 3.12 jobs, then records both distribution versions and the loaded
-native API version. The probe exercises a real GRIB2 sample: create a handle,
-read the edition, set and read the centre, serialize the message, reopen it,
-and verify the values survived the round trip.
+native API version. The probe exercises a real GRIB2 sample: create GRIB2 and BUFR4 handles, read their editions, set and read the GRIB2
+centre, serialize both messages, reopen them, and verify the values survived
+the round trips. The matrix also checks out the matching upstream source tag
+and runs its `tests/test_eccodes.py` suite against the installed PyPI
+ distributions (with the test runner launched outside the source checkout).
 
 | Python bindings | Native library | Purpose |
 |---|---|---|
