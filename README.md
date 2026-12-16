@@ -5,7 +5,7 @@
 
 **Would a universal lock miss a dependency if it read a different wheel?**
 Compare the wheels from one Python release before uploading them. Works
-offline on local files. Requires Python 3.10+ and `packaging>=25`.
+offline on local files. Requires Python 3.10+ and `packaging>=26.4`.
 
 A Windows wheel omits a Linux-only runtime. A Linux wheel declares it.
 Both can install correctly in isolation. A universal resolver can read
