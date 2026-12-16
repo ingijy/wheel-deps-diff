@@ -53,3 +53,22 @@ Each matrix job writes its JSON result to the Actions step summary.
 The script and matrix are prepared in this PR. No compatibility result is
 claimed until the hosted workflow has completed. Results should be appended
 here with the run link and exact observed API version for each pair.
+
+
+## First hosted result — 2026-12-16
+
+[GitHub Actions run #4](https://github.com/ingijy/wheel-deps-diff/actions/runs/49855584225) completed all five matrix jobs on Ubuntu 24.04 / CPython 3.12. Each pair installed successfully, passed the GRIB2 and BUFR4 sample round trips, and passed the upstream `tests/test_eccodes.py` suite from the matching Python-binding release tag.
+
+| Python bindings | Native library | Loaded API | Upstream tests | GRIB2 + BUFR4 |
+|---|---|---|---:|---|
+| 2.44.0 | 2.44.1.8 | 2.44.1 | 77 passed | passed |
+| 2.44.0 | 2.45.1.9 | 2.45.1 | 77 passed | passed |
+| 2.44.0 | 2.50.2.38 | 2.50.2 | 77 passed | passed |
+| 2.50.1 | 2.50.2.38 | 2.50.2 | 78 passed | passed |
+| 2.50.1 | 2.44.1.8 | 2.44.1 | 78 passed | passed |
+
+The exact pairing reported in [#157](https://github.com/ecmwf/eccodes-python/issues/157), `eccodes==2.44.0` with `eccodeslib==2.45.1.9`, passed the tested upstream suite. A larger forward gap and a reverse gap also passed.
+
+**Interpretation:** this experiment has not found evidence that strict equality between the two distribution versions is necessary for the tested Linux / CPython 3.12 paths. It does not prove universal compatibility: it does not test Windows bundled-DLL wheels, macOS, every public symbol, every GRIB/BUFR operation, or all Python versions. It also does not establish what compatibility range maintainers intend to support. The result supports asking for a documented compatibility policy and targeted minimum-version tests rather than adding an arbitrary exact pin.
+
+A separate resolver-only job is being added to record which `eccodeslib` version an unqualified `pip install eccodes==2.44.0` selects at run time. The five explicit pairs above remain the frozen, reproducible comparison.
