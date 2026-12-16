@@ -13,6 +13,17 @@ Reviewed on 2026-12-15. Counts reflect verified public evidence only.
 Private use is unknown. Count a team once per stage, even if it runs
 several repositories. Track distinct feedback reports separately.
 
+### External release metadata trial — 2026-12-16
+
+The live PyPI check against [Pillow 13.0.0](study/pypi_pillow_trial.md)
+completed in [push run #46](https://github.com/ingijy/wheel-deps-diff/actions/runs/49861389441):
+82 wheel entries, one normalized dependency group, two distinct metadata
+digests, and no active differences across Linux x86-64, Linux ARM64,
+Windows x64 or macOS ARM64 marker scenarios. This verifies the public
+metadata comparison path against a third-party release. It does **not**
+count as an independent maintainer trial, adoption, or runtime installation
+test. The verified independent trial count remains unchanged.
+
 | Measure | Verified | What qualifies |
 |---|---:|---|
 | Independent trials | 0 | A maintainer runs the checker on their own real release and shares a verifiable result. |
