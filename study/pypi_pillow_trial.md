@@ -30,3 +30,17 @@ separately.
 
 The script and CI step are prepared. The first hosted push run will provide
 the live PyPI result. No result is claimed before that run completes.
+
+
+## Runtime cross-check
+
+The metadata-only trial is paired with a separate [runtime smoke test](pypi_pillow_runtime.py)
+on Ubuntu 24.04, Windows 2022 and macOS 15 with CPython 3.12. It installs
+the exact Pillow 13.0.0 release and creates, encodes, decodes and re-encodes
+a tiny in-memory PNG, checking dimensions and a known pixel value.
+
+This is a deliberately small runtime control. It verifies one common image
+operation on three hosted operating systems; it does not exhaust Pillow's
+codecs, native acceleration, image formats or CPU architectures. The
+metadata result and runtime result are reported separately and should not
+be conflated.
