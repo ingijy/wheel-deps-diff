@@ -37,3 +37,11 @@ completed the live trial successfully:
 - The tool reported `match`; no active dependency differences appeared in the Linux x86-64, Linux ARM64, Windows x64 or macOS ARM64 marker scenarios.
 
 This is an external real-release metadata-path check, not evidence that all 82 wheels install or run correctly on those four targets. The result is specific to the PyPI metadata observed on 2026-12-16; the trial should be rerun if the release index or checker behavior changes.
+
+
+The trial also reports the number of wheel files associated with each exact
+metadata digest and a few filenames per digest. This distinguishes byte-level
+metadata variation from the checker's normalized dependency groups: multiple
+exact digests can still collapse into one dependency-equivalent group. The
+digest counts are diagnostic evidence, not proof that the raw metadata files
+are byte-identical within each semantic group.

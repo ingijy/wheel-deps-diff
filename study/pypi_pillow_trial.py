@@ -25,6 +25,11 @@ def main() -> int:
         return run.returncode or 2
 
     report = json.loads(run.stdout)
+    digest_files = {}
+    for group in report["groups"]:
+        for file in group["files"]:
+            digest_files.setdefault(file["metadata_sha256"], []).append(file["name"])
+
     result = {
         "project": report["project"],
         "version": report["version"],
@@ -32,11 +37,18 @@ def main() -> int:
         "wheel_count": report["wheel_count"],
         "metadata_groups": len(report["groups"]),
         "group_sizes": [len(group["files"]) for group in report["groups"]],
-        "metadata_digests": sorted({
-            file["metadata_sha256"]
+        "metadata_digests": sorted(digest_files),
+        "digest_file_counts": {digest: len(names) for digest, names in sorted(digest_files.items())},
+        "digest_file_examples": {digest: sorted(names)[:5] for digest, names in sorted(digest_files.items())},
+        "normalized_groups": [
+            {
+                "requires_python": group.get("requires_python"),
+                "provides_extra": group.get("provides_extra"),
+                "distinct_requirements": group.get("distinct_requirements"),
+                "file_count": len(group["files"]),
+            }
             for group in report["groups"]
-            for file in group["files"]
-        }),
+        ],
         "scenario_differences": {
             scenario["target"]: scenario["differs"]
             for scenario in report["scenarios"]
