@@ -72,3 +72,14 @@ The exact pairing reported in [#157](https://github.com/ecmwf/eccodes-python/iss
 **Interpretation:** this experiment has not found evidence that strict equality between the two distribution versions is necessary for the tested Linux / CPython 3.12 paths. It does not prove universal compatibility: it does not test Windows bundled-DLL wheels, macOS, every public symbol, every GRIB/BUFR operation, or all Python versions. It also does not establish what compatibility range maintainers intend to support. The result supports asking for a documented compatibility policy and targeted minimum-version tests rather than adding an arbitrary exact pin.
 
 A separate resolver-only job is being added to record which `eccodeslib` version an unqualified `pip install eccodes==2.44.0` selects at run time. The five explicit pairs above remain the frozen, reproducible comparison.
+
+
+## Expanded hosted result — 2026-12-16
+
+[GitHub Actions run #6](https://github.com/ingijy/wheel-deps-diff/actions/runs/49855867836) completed the expanded six-job workflow successfully.
+
+The resolver-only job installed only `eccodes==2.44.0`; pip selected `eccodeslib==2.50.2.38`. That exact default-resolver combination passed the GRIB2 and BUFR4 round trips and the 77-test upstream suite for the 2.44.0 Python binding.
+
+The five explicit matrix pairs also completed successfully, with their GRIB2/BUFR4 probes and matching upstream suites passing. The matched 2.44 and 2.50.1 baselines passed, as did both forward gaps and the reverse gap.
+
+This directly reproduces the install-selection behavior described in #157 with the currently published resolver result, and it provides functional evidence beyond a version-string comparison. It still does not prove compatibility for every operation or platform. The experiment's conclusion remains deliberately narrow: **the tested version gaps did not cause failures in the upstream Python test suite or the two sample round trips on Linux / CPython 3.12.**
