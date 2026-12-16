@@ -1,0 +1,89 @@
+name: ecCodes binding/library compatibility probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "study/eccodes/version_probe.py"
+      - ".github/workflows/eccodes-compatibility.yml"
+  pull_request:
+    paths:
+      - "study/eccodes/version_probe.py"
+      - ".github/workflows/eccodes-compatibility.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: bindings ${{ matrix.bindings }} / library ${{ matrix.library }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {bindings: "2.44.0", library: "2.44.1.8", label: matched baseline}
+          - {bindings: "2.44.0", library: "2.45.1.9", label: issue reproduction}
+          - {bindings: "2.44.0", library: "2.50.2.38", label: forward version gap}
+          - {bindings: "2.50.1", library: "2.50.2.38", label: current matched baseline}
+          - {bindings: "2.50.1", library: "2.44.1.8", label: reverse version gap}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ecmwf/eccodes-python
+          ref: ${{ matrix.bindings }}
+          path: upstream
+          persist-credentials: false
+
+      - name: Install exact binding and native-library distributions
+        env:
+          BINDINGS_VERSION: ${{ matrix.bindings }}
+          LIBRARY_VERSION: ${{ matrix.library }}
+        run: |
+          python -m pip install "eccodes==$BINDINGS_VERSION" "eccodeslib==$LIBRARY_VERSION"
+
+      - name: Probe loaded native library and GRIB2 round trip
+        env:
+          BINDINGS_VERSION: ${{ matrix.bindings }}
+          LIBRARY_VERSION: ${{ matrix.library }}
+        run: python study/eccodes/version_probe.py
+
+      - name: Install upstream test runner
+        run: python -m pip install pytest
+
+      - name: Run upstream tests against the installed distributions
+        working-directory: ${{ runner.temp }}
+        env:
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: |
+          python -c "import eccodes; from pathlib import Path; p=Path(eccodes.__file__).resolve(); print(p); assert 'site-packages' in str(p), p"
+          python -m pytest --import-mode=importlib -q "$GITHUB_WORKSPACE/upstream/tests/test_eccodes.py"
+
+  resolver-default:
+    name: observe default pip resolution for eccodes 2.44.0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+
+      - name: Install only the pinned Python binding
+        run: python -m pip install "eccodes==2.44.0"
+
+      - name: Record resolver-selected native library and run the probe
+        run: python study/eccodes/version_probe.py

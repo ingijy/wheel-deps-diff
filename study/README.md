@@ -86,6 +86,8 @@ installation and a GRIB2 round trip. It compares the public release
 with two real rebuilds, tests a one-line change and shows an additional
 failure when the selected runtime version lacks a Linux wheel.
 
+The separate [ecCodes binding/library version compatibility study](eccodes/version-compatibility.md) investigates [ecCodes Python issue #157](https://github.com/ecmwf/eccodes-python/issues/157). It tests whether a version mismatch is functionally incompatible; this is distinct from the per-wheel metadata omission studied in #150.
+
 ## Published pairs
 
 Run `python study/pypi_pairs.py` with public internet access. This separate
