@@ -176,6 +176,17 @@ class WheelTests(unittest.TestCase):
                 self.side("win_amd64", field)
                 self.call(2, "--extra", "gpu", self.folder)
 
+    def test_extra_text_inside_other_marker_values_is_not_an_extra_operator(self):
+        for marker in [
+            'platform_system == "extra != value"',
+            'platform_system == "extra == gpu"',
+        ]:
+            with self.subTest(marker=marker):
+                field = f"Requires-Dist: optional; {marker}\\n"
+                self.side("any", field)
+                self.side("win_amd64", field)
+                self.call(0, self.folder)
+
     def test_three_groups_use_intersection(self):
         self.side("any", "Requires-Dist: a\nRequires-Dist: b\n")
         self.side("win_amd64", "Requires-Dist: a\n")
