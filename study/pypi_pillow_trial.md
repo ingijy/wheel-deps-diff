@@ -3,8 +3,8 @@
 ## Why this project
 
 [Pillow](https://github.com/python-pillow/Pillow) is a mature, widely used
-third-party package with a large cross-platform wheel release. PyPI lists
-83 files for version 13.0.0, including platform-specific wheels and a source
+third-party package with a large cross-platform wheel release. The 2026-12-16 PyPI index returned
+82 wheel entries for version 13.0.0, including platform-specific wheels and a source
 distribution. This makes it a useful external release for checking whether
 Wheel Deps Diff can read a real release index and compare published metadata
 without relying on our synthetic fixtures.
@@ -26,7 +26,14 @@ Pillow defect. A metadata match also does not prove every intended platform
 has a usable wheel; wheel selection and installation must be checked
 separately.
 
-## Status
+## Hosted result — 2026-12-16
 
-The script and CI step are prepared. The first hosted push run will provide
-the live PyPI result. No result is claimed before that run completes.
+[GitHub Actions run #46](https://github.com/ingijy/wheel-deps-diff/actions/runs/49861389441)
+completed the live trial successfully:
+
+- PyPI returned 82 wheel entries for Pillow 13.0.0.
+- All 82 entries were grouped under one normalized dependency-metadata group.
+- The index contained two distinct metadata SHA-256 digests across those entries.
+- The tool reported `match`; no active dependency differences appeared in the Linux x86-64, Linux ARM64, Windows x64 or macOS ARM64 marker scenarios.
+
+This is an external real-release metadata-path check, not evidence that all 82 wheels install or run correctly on those four targets. The result is specific to the PyPI metadata observed on 2026-12-16; the trial should be rerun if the release index or checker behavior changes.
