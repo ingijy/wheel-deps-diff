@@ -48,7 +48,7 @@ def _reject_unsupported_extra_operators(marker: object) -> None:
     expression = str(marker)
     operators = r"(===|~=|==|!=|<=|>=|<|>|not\s+in|in)"
     found = re.findall(
-        rf"\bextra\s*{operators}(?=\s|['\\"])", expression
+        rf"\bextra\s*{operators}(?=\s|[\x22\x27])", expression
     ) + re.findall(
         rf"{operators}\s*\bextra\b", expression
     )
