@@ -161,9 +161,9 @@ class WheelTests(unittest.TestCase):
         self.call(2, "--extra", "typo", self.folder)
 
     def test_selected_extras_use_set_semantics(self):
-        self.side("any", "Provides-Extra: dev\\nProvides-Extra: docs\\n"
-                  "Requires-Dist: joined; extra == 'dev' and extra == 'docs'\\n")
-        self.side("win_amd64", "Provides-Extra: dev\\nProvides-Extra: docs\\n")
+        self.side("any", "Provides-Extra: dev\nProvides-Extra: docs\n"
+                  "Requires-Dist: joined; extra == 'dev' and extra == 'docs'\n")
+        self.side("win_amd64", "Provides-Extra: dev\nProvides-Extra: docs\n")
         report = self.call(1, "--extra", "dev", "--extra", "docs", self.folder)
         active = [group["distinct_requirements"] for group in report["groups"]]
         self.assertIn(["joined"], active)
@@ -171,7 +171,7 @@ class WheelTests(unittest.TestCase):
     def test_unsupported_negative_extra_markers_fail_closed(self):
         for marker in ['extra != "gpu"', '"gpu" != extra', 'extra in "gpu"']:
             with self.subTest(marker=marker):
-                field = f"Provides-Extra: gpu\\nRequires-Dist: optional; {marker}\\n"
+                field = f"Provides-Extra: gpu\nRequires-Dist: optional; {marker}\n"
                 self.side("any", field)
                 self.side("win_amd64", field)
                 self.call(2, "--extra", "gpu", self.folder)
