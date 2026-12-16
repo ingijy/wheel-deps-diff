@@ -110,7 +110,7 @@ def _reject_unsupported_extra_operators(marker: object) -> None:
                 adjacent.append("not in")
         if any(operator != "==" for operator in adjacent):
             raise InputError(
-                "unsupported extra marker operator; only extra == \\"name\\" is supported"
+                "unsupported extra marker operator; only the == operator is supported for extra"
             )
 
 
