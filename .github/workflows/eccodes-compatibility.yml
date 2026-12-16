@@ -68,3 +68,22 @@ jobs:
         run: |
           python -c "import eccodes; from pathlib import Path; p=Path(eccodes.__file__).resolve(); print(p); assert 'site-packages' in str(p), p"
           python -m pytest --import-mode=importlib -q "$GITHUB_WORKSPACE/upstream/tests/test_eccodes.py"
+
+  resolver-default:
+    name: observe default pip resolution for eccodes 2.44.0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+
+      - name: Install only the pinned Python binding
+        run: python -m pip install "eccodes==2.44.0"
+
+      - name: Record resolver-selected native library and run the probe
+        run: python study/eccodes/version_probe.py
