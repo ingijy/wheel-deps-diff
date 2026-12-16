@@ -46,32 +46,71 @@ def _reject_unsupported_extra_operators(marker: object) -> None:
     if marker is None:
         return
 
-    # Inspect the parsed marker AST rather than searching its rendered text:
-    # quoted values may contain the word "extra" and operator-like text.
-    nodes = getattr(marker, "_markers", None)
-    if nodes is None:
-        raise InputError("cannot inspect extra marker expression")
+    # Tokenize the rendered marker while skipping quoted strings. A regex over
+    # the whole expression can mistake text such as "extra != value" inside a
+    # platform value for an actual comparison against the extra variable.
+    expression = str(marker)
+    tokens: list[tuple[str, str]] = []
+    index = 0
+    operators = ("===", "~=", "==", "!=", "<=", ">=", "<", ">")
+    while index < len(expression):
+        char = expression[index]
+        if char in ("'", '"'):
+            quote = char
+            index += 1
+            while index < len(expression):
+                if expression[index] == "\\\\":
+                    index += 2
+                elif expression[index] == quote:
+                    index += 1
+                    break
+                else:
+                    index += 1
+            continue
+        if char.isspace():
+            index += 1
+            continue
+        if char.isalpha() or char == "_":
+            match = re.match(r"[A-Za-z_][A-Za-z0-9_]*", expression[index:])
+            assert match is not None
+            word = match.group(0).lower()
+            tokens.append(("word", word))
+            index += len(match.group(0))
+            continue
+        operator = next((op for op in operators if expression.startswith(op, index)), None)
+        if operator is not None:
+            tokens.append(("operator", operator))
+            index += len(operator)
+            continue
+        index += 1
 
-    def visit(node: object) -> None:
-        if isinstance(node, list):
-            for child in node:
-                visit(child)
-            return
-        if not isinstance(node, tuple) or len(node) != 3:
-            return
-
-        left, operator, right = node
-        left_is_extra = (
-            type(left).__name__ == "Variable"
-            and getattr(left, "value", None) == "extra"
-        )
-        right_is_extra = (
-            type(right).__name__ == "Variable"
-            and getattr(right, "value", None) == "extra"
-        )
-        if (left_is_extra or right_is_extra) and getattr(operator, "value", None) != "==":
+    for position, (kind, value) in enumerate(tokens):
+        if kind != "word" or value != "extra":
+            continue
+        adjacent: list[str] = []
+        if position > 0:
+            previous = tokens[position - 1]
+            if previous[0] == "operator":
+                adjacent.append(previous[1])
+            elif previous == ("word", "in"):
+                adjacent.append("in")
+            elif position > 1 and tokens[position - 2:position] == [
+                ("word", "not"), ("word", "in")
+            ]:
+                adjacent.append("not in")
+        if position + 1 < len(tokens):
+            following = tokens[position + 1]
+            if following[0] == "operator":
+                adjacent.append(following[1])
+            elif following == ("word", "in"):
+                adjacent.append("in")
+            elif tokens[position + 1:position + 3] == [
+                ("word", "not"), ("word", "in")
+            ]:
+                adjacent.append("not in")
+        if any(operator != "==" for operator in adjacent):
             raise InputError(
-                "unsupported extra marker operator; only extra == \"name\" is supported"
+                "unsupported extra marker operator; only extra == \\"name\\" is supported"
             )
 
 
