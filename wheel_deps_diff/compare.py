@@ -45,17 +45,73 @@ def environment(target: str) -> dict[str, str]:
 def _reject_unsupported_extra_operators(marker: object) -> None:
     if marker is None:
         return
+
+    # Tokenize the rendered marker while skipping quoted strings. A regex over
+    # the whole expression can mistake text such as "extra != value" inside a
+    # platform value for an actual comparison against the extra variable.
     expression = str(marker)
-    operators = r"(===|~=|==|!=|<=|>=|<|>|not\s+in|in)"
-    found = re.findall(
-        rf"\bextra\s*{operators}(?=\s|[\x22\x27])", expression
-    ) + re.findall(
-        rf"{operators}\s*\bextra\b", expression
-    )
-    if any(operator != "==" for operator in found):
-        raise InputError(
-            "unsupported extra marker operator; only extra == \"name\" is supported"
-        )
+    tokens: list[tuple[str, str]] = []
+    index = 0
+    operators = ("===", "~=", "==", "!=", "<=", ">=", "<", ">")
+    while index < len(expression):
+        char = expression[index]
+        if char in ("'", '"'):
+            quote = char
+            index += 1
+            while index < len(expression):
+                if expression[index] == "\\\\":
+                    index += 2
+                elif expression[index] == quote:
+                    index += 1
+                    break
+                else:
+                    index += 1
+            continue
+        if char.isspace():
+            index += 1
+            continue
+        if char.isalpha() or char == "_":
+            match = re.match(r"[A-Za-z_][A-Za-z0-9_]*", expression[index:])
+            assert match is not None
+            word = match.group(0).lower()
+            tokens.append(("word", word))
+            index += len(match.group(0))
+            continue
+        operator = next((op for op in operators if expression.startswith(op, index)), None)
+        if operator is not None:
+            tokens.append(("operator", operator))
+            index += len(operator)
+            continue
+        index += 1
+
+    for position, (kind, value) in enumerate(tokens):
+        if kind != "word" or value != "extra":
+            continue
+        adjacent: list[str] = []
+        if position > 0:
+            previous = tokens[position - 1]
+            if previous[0] == "operator":
+                adjacent.append(previous[1])
+            elif position > 1 and tokens[position - 2:position] == [
+                ("word", "not"), ("word", "in")
+            ]:
+                adjacent.append("not in")
+            elif previous == ("word", "in"):
+                adjacent.append("in")
+        if position + 1 < len(tokens):
+            following = tokens[position + 1]
+            if following[0] == "operator":
+                adjacent.append(following[1])
+            elif following == ("word", "in"):
+                adjacent.append("in")
+            elif tokens[position + 1:position + 3] == [
+                ("word", "not"), ("word", "in")
+            ]:
+                adjacent.append("not in")
+        if any(operator != "==" for operator in adjacent):
+            raise InputError(
+                "unsupported extra marker operator; only the == operator is supported for extra"
+            )
 
 
 def active(item: Artifact, env: dict[str, str], extras: list[str]) -> set[str]:

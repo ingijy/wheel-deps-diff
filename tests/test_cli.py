@@ -168,6 +168,22 @@ class WheelTests(unittest.TestCase):
         active = [group["distinct_active"] for group in report["scenarios"][0]["groups"]]
         self.assertIn(["joined"], active)
 
+    def test_extra_operator_guard_uses_parsed_variable_identity(self):
+        from packaging.markers import Marker
+        from wheel_deps_diff.compare import _reject_unsupported_extra_operators
+        from wheel_deps_diff.artifacts import InputError
+
+        for marker in ['extra != "gpu"', '"gpu" != extra', 'extra in "gpu"']:
+            with self.subTest(marker=marker):
+                with self.assertRaises(InputError):
+                    _reject_unsupported_extra_operators(Marker(marker))
+        for marker in [
+            'platform_system == "extra != value"',
+            'platform_system == "extra == gpu"',
+        ]:
+            with self.subTest(marker=marker):
+                _reject_unsupported_extra_operators(Marker(marker))
+
     def test_unsupported_negative_extra_markers_fail_closed(self):
         for marker in ['extra != "gpu"', '"gpu" != extra', 'extra in "gpu"']:
             with self.subTest(marker=marker):
@@ -175,6 +191,17 @@ class WheelTests(unittest.TestCase):
                 self.side("any", field)
                 self.side("win_amd64", field)
                 self.call(2, "--extra", "gpu", self.folder)
+
+    def test_extra_text_inside_other_marker_values_is_not_an_extra_operator(self):
+        for marker in [
+            'platform_system == "extra != value"',
+            'platform_system == "extra == gpu"',
+        ]:
+            with self.subTest(marker=marker):
+                field = f"Requires-Dist: optional; {marker}\n"
+                self.side("any", field)
+                self.side("win_amd64", field)
+                self.call(0, self.folder)
 
     def test_three_groups_use_intersection(self):
         self.side("any", "Requires-Dist: a\nRequires-Dist: b\n")
