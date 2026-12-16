@@ -45,3 +45,22 @@ metadata variation from the checker's normalized dependency groups: multiple
 exact digests can still collapse into one dependency-equivalent group. The
 digest counts are diagnostic evidence, not proof that the raw metadata files
 are byte-identical within each semantic group.
+
+
+## Runtime cross-check
+
+The metadata-only trial is paired with a separate [runtime smoke test](pypi_pillow_runtime.py)
+on Ubuntu 24.04, Windows 2022 and macOS 15 with CPython 3.12. It installs
+the exact Pillow 13.0.0 release and creates, encodes, decodes and re-encodes
+a tiny in-memory PNG, checking dimensions and a known pixel value.
+
+This is a deliberately small runtime control. It verifies one common image
+operation on three hosted operating systems; it does not exhaust Pillow's
+codecs, native acceleration, image formats or CPU architectures. The
+metadata result and runtime result are reported separately and should not
+be conflated.
+
+**Hosted status:** Ubuntu 24.04 and Windows 2022 both passed in
+[workflow run #2](https://github.com/ingijy/wheel-deps-diff/actions/runs/49862317835).
+The macOS 15 job is still queued, so three-platform runtime coverage is not
+yet complete.
