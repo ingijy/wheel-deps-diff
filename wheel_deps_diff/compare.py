@@ -45,17 +45,34 @@ def environment(target: str) -> dict[str, str]:
 def _reject_unsupported_extra_operators(marker: object) -> None:
     if marker is None:
         return
-    expression = str(marker)
-    operators = r"(===|~=|==|!=|<=|>=|<|>|not\s+in|in)"
-    found = re.findall(
-        rf"\bextra\s*{operators}(?=\s|[\x22\x27])", expression
-    ) + re.findall(
-        rf"{operators}\s*\bextra\b", expression
-    )
-    if any(operator != "==" for operator in found):
-        raise InputError(
-            "unsupported extra marker operator; only extra == \"name\" is supported"
+
+    # Inspect the parsed marker AST rather than searching its rendered text:
+    # quoted values may contain the word "extra" and operator-like text.
+    nodes = getattr(marker, "_markers", None)
+    if nodes is None:
+        raise InputError("cannot inspect extra marker expression")
+
+    def visit(node: object) -> None:
+        if isinstance(node, list):
+            for child in node:
+                visit(child)
+            return
+        if not isinstance(node, tuple) or len(node) != 3:
+            return
+
+        left, operator, right = node
+        left_is_extra = (
+            type(left).__name__ == "Variable"
+            and getattr(left, "value", None) == "extra"
         )
+        right_is_extra = (
+            type(right).__name__ == "Variable"
+            and getattr(right, "value", None) == "extra"
+        )
+        if (left_is_extra or right_is_extra) and getattr(operator, "value", None) != "==":
+            raise InputError(
+                "unsupported extra marker operator; only extra == \"name\" is supported"
+            )
 
 
 def active(item: Artifact, env: dict[str, str], extras: list[str]) -> set[str]:
