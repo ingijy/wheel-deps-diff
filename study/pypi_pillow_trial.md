@@ -45,3 +45,10 @@ metadata variation from the checker's normalized dependency groups: multiple
 exact digests can still collapse into one dependency-equivalent group. The
 digest counts are diagnostic evidence, not proof that the raw metadata files
 are byte-identical within each semantic group.
+
+
+The expanded trial now fetches one representative PEP 658 sidecar for each
+exact digest, verifies the sidecar bytes against the digest reported by the
+checker, and compares the metadata headers. This is intended to identify
+which header fields explain the raw digest split while avoiding a download
+or installation of the wheel archives.
