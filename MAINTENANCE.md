@@ -9,7 +9,7 @@ or too expensive to use is useful too.
 
 ## Public evidence
 
-Reviewed on 2026-12-15. Counts reflect verified public evidence only.
+Reviewed on 2026-12-18. Counts reflect verified public evidence only.
 Private use is unknown. Count a team once per stage, even if it runs
 several repositories. Track distinct feedback reports separately.
 
@@ -52,6 +52,43 @@ establish adoption. An upstream contribution gets its own entry.
   private information and unpublished feedback.
 
 ## Decisions and results
+
+### 2026-12-18 · Pillow sidecar lookup in PR #15
+
+The [Pillow 13.0.0 run](https://github.com/ingijy/wheel-deps-diff/actions/runs/49862663434/job/153651374174)
+groups 82 sidecars into two digests (23 and 59 files). The proposed
+[header comparison](https://github.com/ingijy/wheel-deps-diff/pull/15)
+looked up a sidecar name in a wheel index and raised `KeyError`. The
+[offline test](tests/test_pillow_trial.py) reproduces this with real CLI
+output from synthetic index data. After removing the suffix for lookup,
+three wheels need only two sidecar reads, the expected header difference
+appears, and a changed payload still fails verification.
+
+OpenAI Codex assisted with the fix and test. The public sample and
+synthetic case establish no independent adoption. Verify the actual
+header differences in a live run before attributing the digest split.
+
+### 2026-12-18 · Check the proposed ecCodes 2.51.0 release
+
+[Issue #150](https://github.com/ecmwf/eccodes-python/issues/150) and
+[PR #186](https://github.com/ecmwf/eccodes-python/pull/186) remained open.
+The [2.51.0 proposal](https://github.com/ecmwf/eccodes-python/pull/187)
+still produced different dependency declarations in a
+[source-only reproduction](study/eccodes/README.md#2510-source-check-on-2026-12-18).
+The study script previously looked only for the 2.50.1 metadata directory.
+It now accepts the pinned candidate explicitly and rejects a version
+mismatch or a 2.51.0 request for the historical lock.
+
+Both source revisions gave exit 1 before the Windows change and 0 after
+on Linux x64 with CPython 3.12.16 and packaging 26.4. These are generated
+metadata comparisons. Recheck the actual wheel inventory and frozen
+installs when 2.51.0 is published.
+
+The [Pillow 13.0.0 PNG check](https://github.com/ingijy/wheel-deps-diff/actions/runs/49862802481)
+passed on Ubuntu, Windows and macOS after an earlier macOS cancellation.
+This covers one sample operation on each runner. All checks here are
+project-side work reviewed with OpenAI Codex. No independent trial was
+confirmed.
 
 ### 2026-12-15 · Check whether the sampled Python versions are supported
 

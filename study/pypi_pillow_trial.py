@@ -44,7 +44,8 @@ def main() -> int:
             release = json.load(response)
         by_filename = {item["filename"]: item for item in release["urls"]}
         for digest, names in sorted(digest_files.items()):
-            filename = sorted(names)[0]
+            # The CLI reports sidecars, while the release index lists wheels.
+            filename = min(names).removesuffix(".metadata")
             item = by_filename[filename]
             parts = urlsplit(item["url"])
             if parts.scheme != "https" or parts.netloc != "files.pythonhosted.org":

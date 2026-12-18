@@ -51,4 +51,7 @@ The expanded trial now fetches one representative PEP 658 sidecar for each
 exact digest, verifies the sidecar bytes against the digest reported by the
 checker, and compares the metadata headers. This is intended to identify
 which header fields explain the raw digest split while avoiding a download
-or installation of the wheel archives.
+or installation of the wheel archives. The CLI reports names ending in
+`.whl.metadata`. The release index lists `.whl` files, so the trial removes
+the final `.metadata` only for the lookup. To verify the mapping and
+digest check offline, run `python -m unittest discover -s tests -p test_pillow_trial.py`.
