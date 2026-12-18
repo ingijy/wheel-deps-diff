@@ -21,7 +21,7 @@ SCRIPT = "scripts/wheel-windows.sh"
 COMMAND = "python setup.py --binary-wheel bdist_wheel"
 
 
-def generate(source, base, windows, flag):
+def generate(source, base, version, windows, flag):
     # No shell build script, binary extension or package import is needed.
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         work = Path(tmp)
@@ -43,7 +43,9 @@ def generate(source, base, windows, flag):
                                 env=env, cwd=work, capture_output=True, timeout=45)
         if result.returncode:
             raise RuntimeError(result.stderr.decode(errors="replace"))
-        [info] = work.glob("eccodes-2.50.1.dist-info/METADATA")
+        info = work / f"eccodes-{version}.dist-info" / "METADATA"
+        if not info.is_file():
+            raise RuntimeError(f"expected ecCodes {version} metadata, check the source revision")
         return info.read_bytes()
 
 
@@ -73,7 +75,7 @@ def project_lock(root, lines):
     return edges
 
 
-def check(source, root, online):
+def check(source, root, online, version):
     (root / "scripts").mkdir()
     script = root / SCRIPT
     script.write_bytes((source / SCRIPT).read_bytes().replace(b"\r\n", b"\n"))
@@ -86,13 +88,13 @@ def check(source, root, online):
     if script.read_text() != original.replace(COMMAND, "DEPEND_ON_ECCODESLIB=1 " + COMMAND):
         raise RuntimeError("unexpected patch")
     print("patch applies, one scoped environment assignment")
-    generic = generate(source, root, windows=False, flag=True)
+    generic = generate(source, root, version, windows=False, flag=True)
     for phase, fixed in (("before", False), ("after", True)):
         pair = root / phase
         pair.mkdir()
-        win = generate(source, root, windows=True, flag=fixed)
-        (pair / "eccodes-2.50.1-cp312-cp312-win_amd64.whl.metadata").write_bytes(win)
-        (pair / "eccodes-2.50.1-py3-none-any.whl.metadata").write_bytes(generic)
+        win = generate(source, root, version, windows=True, flag=fixed)
+        (pair / f"eccodes-{version}-cp312-cp312-win_amd64.whl.metadata").write_bytes(win)
+        (pair / f"eccodes-{version}-py3-none-any.whl.metadata").write_bytes(generic)
         diff = subprocess.run(
             [sys.executable, *(["-I"] if sys.flags.isolated else []),
              "-m", "wheel_deps_diff", "--json", str(pair)],
@@ -101,7 +103,10 @@ def check(source, root, online):
         if diff.returncode != int(not fixed):
             raise RuntimeError(diff.stdout + diff.stderr)
         deps = BytesParser().parsebytes(win).get_all("Requires-Dist", [])
-        print(phase, json.loads(diff.stdout)["status"], deps)
+        report = json.loads(diff.stdout)
+        if report["version"] != version:
+            raise RuntimeError("unexpected binding version in comparison")
+        print(version, phase, report["status"], deps)
         parsed = [Requirement(dep) for dep in deps]
         for system, wanted in (("Linux", fixed), ("Darwin", fixed), ("Windows", False)):
             active = any(r.name == "eccodeslib" and
@@ -117,8 +122,11 @@ def check(source, root, online):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
+    parser.add_argument("--binding-version", choices=("2.50.1", "2.51.0"), default="2.50.1")
     parser.add_argument("--lock", action="store_true", help="query PyPI with uv")
     args = parser.parse_args()
+    if args.lock and args.binding_version != "2.50.1":
+        parser.error("--lock is pinned to the historical 2.50.1 experiment")
     print(platform.system(), platform.python_version())
     with tempfile.TemporaryDirectory() as folder:
-        check(args.source.resolve(), Path(folder), args.lock)
+        check(args.source.resolve(), Path(folder), args.lock, args.binding_version)

@@ -31,6 +31,28 @@ Both calls use `--binary-wheel dist_info`. Only `DEPEND_ON_ECCODESLIB`
 changes. This isolates the header. The native tests below check that the
 resulting Windows wheel still loads its bundled DLL.
 
+## 2.51.0 source check on 2026-12-18
+
+The [release proposal](https://github.com/ecmwf/eccodes-python/pull/187)
+at [4bf6491](https://github.com/ecmwf/eccodes-python/tree/4bf64911214e2664903c7b9aa96dcb47173c4a7e)
+still enables the dependency in the [generic job](https://github.com/ecmwf/eccodes-python/blob/4bf64911214e2664903c7b9aa96dcb47173c4a7e/.github/workflows/cd.yml)
+and leaves the flag unset in the [Windows command](https://github.com/ecmwf/eccodes-python/blob/4bf64911214e2664903c7b9aa96dcb47173c4a7e/scripts/wheel-windows.sh#L16).
+With the tools from the [metadata experiment](#earlier-metadata-only-experiment)
+installed, use a fresh checkout in a separate directory.
+
+```sh
+git clone https://github.com/ecmwf/eccodes-python.git ../eccodes-251
+git -C ../eccodes-251 checkout --detach 4bf64911214e2664903c7b9aa96dcb47173c4a7e
+python -I study/eccodes/check.py ../eccodes-251 --binding-version 2.51.0
+```
+
+The generated pair returned `different` before the one-line change and
+`match` after it. The corrected Windows metadata activates `eccodeslib`
+on Linux and macOS only among the three profiles checked. This tests the
+build settings with `dist_info`. Published 2.51.0 wheels, native builds
+and installs require separate verification. The optional `--lock` run
+remains restricted to the 2.50.1 historical cutoff.
+
 ## What ran on 2026-12-14
 
 [Build logs](https://github.com/ingijy/wheel-deps-diff/actions/runs/49300637742)

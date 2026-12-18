@@ -47,3 +47,12 @@ jobs:
           uv==0.13.13
       - name: Apply the change in a temporary copy and compare generated metadata
         run: python -I study/eccodes/check.py upstream --lock
+      - name: Fetch the source revision proposed for ecCodes 2.51.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ecmwf/eccodes-python
+          ref: 4bf64911214e2664903c7b9aa96dcb47173c4a7e
+          path: candidate
+          persist-credentials: false
+      - name: Compare candidate metadata without resolving unpublished wheels
+        run: python -I study/eccodes/check.py candidate --binding-version 2.51.0
