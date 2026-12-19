@@ -53,6 +53,32 @@ establish adoption. An upstream contribution gets its own entry.
 
 ## Decisions and results
 
+### 2026-12-19 · Check where the public CLI changes a release decision
+
+The [first run](https://github.com/ingijy/wheel-deps-diff/actions/runs/50497292959/job/155812666388) and [repeat](https://github.com/ingijy/wheel-deps-diff/actions/runs/50497549929/job/155813453576) of the v0.1.0 wheel
+under uvx returned identical [inventory fingerprints](study/release-inventory-20261219.tsv) for
+13 releases, 347 wheels and 84 verified metadata payloads per run.
+[Reproduce the selection](study/release_checks.py) with uv 0.14.0 and
+CPython 3.12. The inventory hash covers the sorted compact JSON map of
+wheel names to metadata SHA-256 values. Several candidates came from
+[a 2024 packaging discussion](https://discuss.python.org/t/enforcing-consistent-metadata-for-packages/50008/6).
+This targeted set cannot establish prevalence.
+
+- [Open3D 0.20.0](study/open3d.md) warrants a release check. A universal
+  lock missed ML dependencies on Linux. The earlier 0.19.0 Linux/Windows
+  split has changed. Compare all platforms before drawing conclusions.
+- [ecCodes #186](https://github.com/ecmwf/eccodes-python/pull/186) already
+  covers the 2.50.1 issue. Wait for a changed build, review or release.
+- Gensim 4.4.0 differed in documentation and test extras. No base dependency
+  difference appeared in the three default scenarios. No downstream failure
+  was established.
+- Nine other releases matched, including all 28 PyPI wheels of torch 2.16.0
+  and all 73 wheels of sherpa-onnx 2.0.4. Other indexes were outside scope.
+
+These project-side results used OpenAI Codex. No independent trial or
+integration is counted. At the next Open3D release, recheck the four target
+families and the Linux base/ML lock before proposing an integration.
+
 ### 2026-12-19 · Explain the Pillow metadata split
 
 The [live header check](https://github.com/ingijy/wheel-deps-diff/actions/runs/50494421316/job/155803943968)
