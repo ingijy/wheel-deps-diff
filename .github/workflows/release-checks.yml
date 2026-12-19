@@ -6,6 +6,7 @@ on:
       - ".github/workflows/release-checks.yml"
       - "study/release_checks.py"
       - "study/open3d_lock.py"
+      - "study/open3d_markers.py"
 permissions:
   contents: read
 jobs:
@@ -23,7 +24,7 @@ jobs:
       - name: Exercise the public CLI outside the checkout
         run: |
           cd "$RUNNER_TEMP"
-          python -u "$GITHUB_WORKSPACE/study/release_checks.py"
+          python -u "$GITHUB_WORKSPACE/study/release_checks.py" "open3d==0.20.0"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.11"
@@ -31,4 +32,5 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: --no-deps uv==0.14.0
           cd "$RUNNER_TEMP"
-          python -u "$GITHUB_WORKSPACE/study/open3d_lock.py"
+          python -m pip install --require-hashes --only-binary=:all: --no-deps -r "$GITHUB_WORKSPACE/ci/requirements.txt"
+          python -u "$GITHUB_WORKSPACE/study/open3d_lock.py" --model
