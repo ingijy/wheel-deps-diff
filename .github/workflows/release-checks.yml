@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/release-checks.yml"
       - "study/release_checks.py"
+      - "study/open3d_lock.py"
 permissions:
   contents: read
 jobs:
@@ -23,3 +24,11 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           python -u "$GITHUB_WORKSPACE/study/release_checks.py"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.11"
+      - name: Resolve Open3D on Linux with and without the ML extra
+        run: |
+          python -m pip install --only-binary=:all: --no-deps uv==0.14.0
+          cd "$RUNNER_TEMP"
+          python -u "$GITHUB_WORKSPACE/study/open3d_lock.py"
