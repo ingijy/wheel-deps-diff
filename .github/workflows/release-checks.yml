@@ -7,12 +7,13 @@ on:
       - "study/release_checks.py"
       - "study/open3d_lock.py"
       - "study/open3d_markers.py"
+      - "study/open3d_runtime.py"
 permissions:
   contents: read
 jobs:
   study:
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -34,3 +35,7 @@ jobs:
           cd "$RUNNER_TEMP"
           python -m pip install --require-hashes --only-binary=:all: --no-deps -r "$GITHUB_WORKSPACE/ci/requirements.txt"
           python -u "$GITHUB_WORKSPACE/study/open3d_lock.py" --model
+      - name: Compare actual installations and load the lazy ML module
+        run: |
+          cd "$RUNNER_TEMP"
+          python -u "$GITHUB_WORKSPACE/study/open3d_runtime.py"
