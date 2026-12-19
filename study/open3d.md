@@ -7,6 +7,47 @@ and the same PyPI cutoff on 2026-12-19.
 
 [Resolver log](https://github.com/ingijy/wheel-deps-diff/actions/runs/50497549929/job/155813453576#step:7:1) · [Marker experiment](https://github.com/ingijy/wheel-deps-diff/actions/runs/50497836538/job/155814318291#step:7:1) · [Source of the original report](https://github.com/isl-org/Open3D/issues/7333)
 
+## What failed after installation
+
+In [three clean installations](https://github.com/ingijy/wheel-deps-diff/actions/runs/50499631746/job/155819872597#step:9:1) of
+`open3d[ml]==0.20.0` on Ubuntu 24.04 x86-64, **all three passed
+`import open3d`**. Open3D [loads ML utilities on first use](https://github.com/isl-org/Open3D/blob/b6c5e196384ad71e75b6e6f9c5da22d046221f1d/python/open3d/ml/__init__.py#L10-L18).
+Only the environment installed from the original lock failed the next import.
+
+| Installation | Installed distributions | ML configuration check |
+|---|---:|---|
+| `uv lock` then `uv sync --frozen` | 60 | ImportError, missing `addict` |
+| Host-specific `uv pip install` | 79 | Passed |
+| Lock with the [modeled metadata](#test-a-possible-packaging-change) then frozen sync | 79 | Passed |
+
+If testing an existing Linux x86-64 environment where the ML extra was
+requested, this small check needs no GPU or data. A base-only installation
+is expected to lack the extra.
+
+```python
+from open3d.ml.utils import Config
+
+assert Config({"value": 42})["value"] == 42
+```
+
+The first environment stopped at the import with
+`Open3D-ML requires the 'addict' package.` The other two had identical
+package names and versions. The 19 additional names matched the resolution
+difference below. Both frozen syncs left their respective lock files
+byte-for-byte unchanged. All three installations matched the Linux CPython
+3.11 metadata digest from the public wheel comparison.
+
+```text
+Open3D METADATA  68f25ed497ed4fa3d7e5ccc3e87f24addb7a644593f67b5af29b2984f84db8a5
+Original lock    f07320bc5d22a781b4021510d4f76de18abd598f9db23004655223762596b62b
+Modeled lock     1807c21279e5bdd252ed812aace3fa34cbf74f2635cbf81ab01cdef5bda4a52a
+```
+
+The [first runner](https://github.com/ingijy/wheel-deps-diff/actions/runs/50499368722/job/155819056258#step:8:1)
+lacked `libEGL.so.1` and failed before reaching ML. The successful comparison
+included `libegl1` and `libgl1` per [Open3D's Ubuntu instructions](https://github.com/isl-org/Open3D/blob/b6c5e196384ad71e75b6e6f9c5da22d046221f1d/docs/docker.in.rst#L36-L43)
+in all three cases.
+
 ## Check the difference without installing Open3D
 
 Compare the published CPython 3.11 [macOS metadata](https://files.pythonhosted.org/packages/b8/84/e1d93354352c59a3d6699110ce98a6a571489404695677fef04d8ad22b6c/open3d-0.20.0-cp311-cp311-macosx_11_0_arm64.whl.metadata) and
@@ -97,9 +138,18 @@ python "$repo/study/release_checks.py" 'open3d==0.20.0'
 python "$repo/study/open3d_lock.py" --model
 ```
 
-This tests one published matrix. A general fix must account for custom builds
-and future platform support. The lock comparison checks package names only.
-No wheels were rebuilt, no inference ran, and no runtime failure is claimed.
+For the optional installation test, use the same temporary directory with
+the generated report and the Linux libraries above. Run
+`python "$repo/study/open3d_runtime.py"` on a disposable runner. This
+[script](open3d_runtime.py) installs and imports public wheels. Allow space
+for the Open3D download (about 382 MiB) and three virtual environments.
+The test treats the specific missing-`addict` error on the published lock
+as the expected reproduction. An unrelated import failure fails the test.
 
-This study used OpenAI Codex in the wheel-deps-diff repository. Independent
-Open3D use of the tool has not been established.
+These observations cover one release matrix. No wheel was rebuilt and
+no model inference ran. The metadata override demonstrates a possible fix
+for these builds. Custom builds and future platforms need separate checks.
+
+The [upstream comment](https://github.com/isl-org/Open3D/issues/7333#issuecomment-7868879188) reported the earlier resolution result.
+This follow-up ran in the wheel-deps-diff repository with OpenAI Codex.
+It does not establish independent use or adoption by Open3D.
