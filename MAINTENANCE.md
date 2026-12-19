@@ -9,7 +9,7 @@ or too expensive to use is useful too.
 
 ## Public evidence
 
-Reviewed on 2026-12-18. Counts reflect verified public evidence only.
+Reviewed on 2026-12-19. Counts reflect verified public evidence only.
 Private use is unknown. Count a team once per stage, even if it runs
 several repositories. Track distinct feedback reports separately.
 
@@ -52,6 +52,19 @@ establish adoption. An upstream contribution gets its own entry.
   private information and unpublished feedback.
 
 ## Decisions and results
+
+### 2026-12-19 · Explain the Pillow metadata split
+
+The [live header check](https://github.com/ingijy/wheel-deps-diff/actions/runs/50494421316/job/155803943968)
+found no differing header values. A [second run](https://github.com/ingijy/wheel-deps-diff/actions/runs/50494809895/job/155805137397)
+verified both raw metadata digests, then compared the complete files.
+The 9,300-byte and 9,118-byte representatives agree byte for byte after
+converting 182 CRLF pairs to LF. [Details and controls](study/pypi_pillow_trial.md#why-two-metadata-digests-agree-on-dependencies)
+include a body-only change that the header comparison misses.
+
+Keep raw digest verification and dependency grouping separate. The live
+sample warrants no upstream report. These project-side runs with OpenAI
+Codex leave the independent trial count unchanged.
 
 ### 2026-12-18 · Pillow sidecar lookup in PR #15
 
