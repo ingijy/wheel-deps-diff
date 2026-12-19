@@ -35,6 +35,9 @@ def main() -> int:
             digest_files.setdefault(file["metadata_sha256"], []).append(file["name"])
 
     sidecar_headers = {}
+    line_endings = {}
+    reference = None
+    equal_after_crlf_to_lf = None
     if len(digest_files) > 1:
         request = Request(
             "https://pypi.org/pypi/pillow/13.0.0/json",
@@ -61,6 +64,21 @@ def main() -> int:
             actual_digest = hashlib.sha256(metadata).hexdigest()
             if actual_digest != digest:
                 raise ValueError("metadata sidecar digest disagrees with tool output")
+            # Compare the entire verified payload, including the description.
+            # Preserve bare CR, whitespace, header order and the final newline.
+            pairs = metadata.count(b"\r\n")
+            line_endings[digest] = {
+                "bytes": len(metadata),
+                "crlf": pairs,
+                "lf": metadata.count(b"\n") - pairs,
+                "bare_cr": metadata.count(b"\r") - pairs,
+            }
+            normalized = metadata.replace(b"\r\n", b"\n")
+            if reference is None:
+                reference = normalized
+                equal_after_crlf_to_lf = True
+            elif normalized != reference:
+                equal_after_crlf_to_lf = False
             message = BytesParser().parsebytes(metadata)
             sidecar_headers[digest] = {
                 key: message.get_all(key, [])
@@ -89,6 +107,8 @@ def main() -> int:
         "digest_file_counts": {digest: len(names) for digest, names in sorted(digest_files.items())},
         "digest_file_examples": {digest: sorted(names)[:5] for digest, names in sorted(digest_files.items())},
         "representative_sidecar_header_differences": differing_headers,
+        "representative_line_endings": line_endings,
+        "equal_after_crlf_to_lf": equal_after_crlf_to_lf,
         "normalized_groups": [
             {
                 "requires_python": group.get("requires_python"),
