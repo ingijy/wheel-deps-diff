@@ -3,9 +3,9 @@
 ## Why this project
 
 [Pillow](https://github.com/python-pillow/Pillow) is a mature, widely used
-third-party package with a large cross-platform wheel release. The 2026-12-16 PyPI index returned
-82 wheel entries for version 13.0.0, including platform-specific wheels and a source
-distribution. This makes it a useful external release for checking whether
+third-party package with a large cross-platform wheel release. On 2026-12-16
+the PyPI index listed 82 wheels for version 13.0.0. The trial excludes
+source distributions. This makes it a useful external release for checking whether
 Wheel Deps Diff can read a real release index and compare published metadata
 without relying on our synthetic fixtures.
 
@@ -25,6 +25,29 @@ is recorded as an observation for review, not automatically labelled a
 Pillow defect. A metadata match also does not prove every intended platform
 has a usable wheel; wheel selection and installation must be checked
 separately.
+
+## Runtime cross-check
+
+A [separate test](pypi_pillow_runtime.py) installed Pillow 13.0.0 and wrote
+a 3 × 2 RGB image to an in-memory PNG. It decoded the image, checked the
+dimensions and one pixel, then encoded it again. All three jobs in
+[the completed run](https://github.com/ingijy/wheel-deps-diff/actions/runs/49862802481)
+passed.
+
+| Runner | Architecture | CPython | PNG round trip |
+|---|---|---|---|
+| [Ubuntu 24.04](https://github.com/ingijy/wheel-deps-diff/actions/runs/49862802481/job/153651863275) | x86_64 | 3.12.16 | Passed |
+| [Windows 2022](https://github.com/ingijy/wheel-deps-diff/actions/runs/49862802481/job/153651863394) | AMD64 | 3.12.10 | Passed |
+| [macOS 15](https://github.com/ingijy/wheel-deps-diff/actions/runs/49862802481/job/153651862909) | arm64 | 3.12.10 | Passed |
+
+The [earlier run](https://github.com/ingijy/wheel-deps-diff/actions/runs/49862317835)
+left macOS without a result. The table uses the later run for all three
+platforms. Each row covers a single installed build and a single PNG operation.
+Other wheel builds, codecs and native acceleration remain untested here.
+
+To repeat this check in an isolated CPython 3.12 environment, run
+`python -m pip install Pillow==13.0.0` followed by
+`python study/pypi_pillow_runtime.py`. Check the reported version and platform.
 
 ## Hosted result — 2026-12-16
 
