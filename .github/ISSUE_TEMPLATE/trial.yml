@@ -13,6 +13,7 @@ body:
     attributes:
       label: What did you try?
       options:
+        - Other or unspecified
         - A release or build I help maintain
         - Another project's published wheels
         - An example from this repository
