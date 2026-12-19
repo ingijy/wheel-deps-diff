@@ -4,15 +4,13 @@ on:
     branches: [study/release-checks-20261219]
     paths:
       - ".github/workflows/wheel-followup.yml"
-      - "study/wheel_followup.py"
-      - "study/p4p_build.sh"
-      - "study/p4p_pair.py"
+      - "study/p4p_rehearse.sh"
 permissions:
   contents: read
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -21,15 +19,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: 'python -m pip install --only-binary=:all: --no-deps uv==0.14.0'
-      - name: Rebuild the published source on manylinux2014 x86-64
-        id: build
-        run: |
-          mkdir "$RUNNER_TEMP/rebuilt"
-          docker run --rm -v "$RUNNER_TEMP/rebuilt:/out" \
-            -v "$GITHUB_WORKSPACE/study/p4p_build.sh:/tmp/rebuild.sh:ro" \
-            quay.io/pypa/manylinux2014_x86_64 bash /tmp/rebuild.sh
-      - name: Compare two published cp39 inputs, then substitute the rebuilt wheel
-        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
-        run: |
-          cd "$RUNNER_TEMP"
-          python -u "$GITHUB_WORKSPACE/study/p4p_pair.py" rebuilt/*.whl
+      - name: Check the full cp39 pair and test the rebuild with networking disabled
+        run: bash "$GITHUB_WORKSPACE/study/p4p_rehearse.sh"
