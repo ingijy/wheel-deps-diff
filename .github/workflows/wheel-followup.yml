@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/wheel-followup.yml"
       - "study/wheel_followup.py"
+      - "study/consumer_probe.py"
 permissions:
   contents: read
 jobs:
@@ -22,4 +23,10 @@ jobs:
       - name: Compare public metadata from an empty directory
         run: |
           cd "$RUNNER_TEMP"
-          python -u "$GITHUB_WORKSPACE/study/wheel_followup.py"
+          python -u "$GITHUB_WORKSPACE/study/wheel_followup.py" p4p==4.3.1 uncompyle6==3.9.3
+      - name: Check clean installs and frozen locks on Linux x86-64
+        run: |
+          cd "$RUNNER_TEMP"
+          uv python install 3.9
+          uv python find 3.9
+          python -u "$GITHUB_WORKSPACE/study/consumer_probe.py"
