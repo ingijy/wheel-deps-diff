@@ -3,9 +3,9 @@
 ## Why this project
 
 [Pillow](https://github.com/python-pillow/Pillow) is a mature, widely used
-third-party package with a large cross-platform wheel release. The 2026-12-16 PyPI index returned
-82 wheel entries for version 13.0.0, including platform-specific wheels and a source
-distribution. This makes it a useful external release for checking whether
+third-party package with a large cross-platform wheel release. On 2026-12-16
+the PyPI index listed 82 wheels for version 13.0.0. The trial excludes
+source distributions. This makes it a useful external release for checking whether
 Wheel Deps Diff can read a real release index and compare published metadata
 without relying on our synthetic fixtures.
 
@@ -38,10 +38,56 @@ completed the live trial successfully:
 
 This is an external real-release metadata-path check, not evidence that all 82 wheels install or run correctly on those four targets. The result is specific to the PyPI metadata observed on 2026-12-16; the trial should be rerun if the release index or checker behavior changes.
 
+## Why two metadata digests agree on dependencies
 
-The trial also reports the number of wheel files associated with each exact
-metadata digest and a few filenames per digest. This distinguishes byte-level
-metadata variation from the checker's normalized dependency groups: multiple
-exact digests can still collapse into one dependency-equivalent group. The
-digest counts are diagnostic evidence, not proof that the raw metadata files
-are byte-identical within each semantic group.
+**The two verified metadata files differ only in line endings.**
+[Run 59](https://github.com/ingijy/wheel-deps-diff/actions/runs/50494421316/job/155803943968)
+found identical parsed header values. That leaves the description and raw
+formatting unchecked. On 2026-12-19,
+[run 61](https://github.com/ingijy/wheel-deps-diff/actions/runs/50494809895/job/155805137397)
+compared the complete files, one representative per distinct metadata digest.
+
+| Wheel entries | Representative wheel suffix | Bytes | CRLF | LF without CR |
+|---|---|---:|---:|---:|
+| 23 | `cp311-cp311-win32.whl` | 9,300 | 182 | 0 |
+| 59 | `cp311-cp311-macosx_10_10_x86_64.whl` | 9,118 | 0 | 182 |
+
+Raw metadata SHA-256 values in table order
+
+```text
+140f39cb31ec9b46109828a6286f034a4848621263d6aab38d2f142083dd06c5
+dba7fdfe24e302f46bae562f55d66cc367c0618abae9894a1ebec93dc8f0e511
+```
+
+Both files have zero bare CR bytes. Replacing each CRLF with LF removes
+exactly 182 bytes from the first file. The resulting bytes match the second
+file in full. As an independent check of the arithmetic, changing the 182
+LF endings in an installed copy of Pillow 13.0.0 to CRLF reproduced the
+first digest, starting from the second.
+
+The [trial](pypi_pillow_trial.py) checks the raw SHA-256 **before** any
+conversion. An unexpected download fails even when only line endings
+changed. This diagnostic makes no change to the CLI's grouping or exit
+codes. The 82 counts rely on the index mapping. The trial fetched two
+representative sidecars and did not inspect every wheel archive. These
+results give no reason to change Pillow's dependencies.
+
+### Reproduce
+
+From the repository root with Python 3.12 and `packaging==26.4`, run
+
+```sh
+python -m unittest discover -s tests -p test_pillow_trial.py
+python study/pypi_pillow_trial.py
+```
+
+The [offline tests](../tests/test_pillow_trial.py) include identical headers
+with a different body, missing final newline, trailing space, bare CR and
+a changed download. The second command reads the live PyPI index. To find
+each wheel URL it removes the final `.metadata` from the CLI's filename.
+Compare `digest_file_counts`, `representative_line_endings` and
+`equal_after_crlf_to_lf` with the table. A single digest gives `null`
+for the comparison. A changed release inventory merits a fresh review.
+
+OpenAI Codex assisted with this project-side study. These runs provide
+no evidence of adoption by the Pillow maintainers.
