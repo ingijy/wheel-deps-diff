@@ -9,7 +9,7 @@ or too expensive to use is useful too.
 
 ## Public evidence
 
-Reviewed on 2026-12-19. Counts reflect verified public evidence only.
+Reviewed on 2026-12-22. Counts reflect verified public evidence only.
 Private use is unknown. Count a team once per stage, even if it runs
 several repositories. Track distinct feedback reports separately.
 
@@ -52,6 +52,27 @@ establish adoption. An upstream contribution gets its own entry.
   private information and unpublished feedback.
 
 ## Decisions and results
+
+### 2026-12-22 · Frozen installs of ecCodes 2.51.0
+
+The [release](https://github.com/ecmwf/eccodes-python/pull/187) shipped
+without [PR #186](https://github.com/ecmwf/eccodes-python/pull/186).
+With [v0.1.0](https://github.com/ingijy/wheel-deps-diff/releases/tag/v0.1.0),
+the [seven published wheels](https://pypi.org/project/eccodes/2.51.0/#files)
+gave exit 1. Only the generic wheel declares the conditional runtime.
+The [frozen install check](study/eccodes/README.md#published-2510-wheels)
+reproduced [#150](https://github.com/ecmwf/eccodes-python/issues/150)
+on Linux. Windows imported successfully. Adding the runtime on Linux
+restored import but loaded API 2.50.2 with bindings 2.51.0. Keep the
+check advisory and test the loaded version separately.
+
+The [Open3D report](https://github.com/isl-org/Open3D/issues/7333#issuecomment-7868879188)
+and [p4p report](https://github.com/epics-base/p4p/issues/235) were
+project-side work. The [Open3D runner failure](https://github.com/ingijy/wheel-deps-diff/actions/runs/50499368722)
+was a missing system library (`libEGL.so.1`). The [subsequent run](https://github.com/ingijy/wheel-deps-diff/actions/runs/50499631746)
+completed. No independent trial, feedback, integration or repeat use
+was verified. OpenAI Codex assisted with the experiment and review.
+Recheck #150, #186 and trial reports on 2026-12-25.
 
 ### 2026-12-19 · Explain the Pillow metadata split
 

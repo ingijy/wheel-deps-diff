@@ -31,6 +31,38 @@ Both calls use `--binary-wheel dist_info`. Only `DEPEND_ON_ECCODESLIB`
 changes. This isolates the header. The native tests below check that the
 resulting Windows wheel still loads its bundled DLL.
 
+## Published 2.51.0 wheels
+
+With Wheel Deps Diff v0.1.0, packaging 26.4 and uv 0.13.13 installed,
+run the first command for metadata alone. The second also installs
+public wheels in a disposable environment on a clean Linux or Windows
+x64 host with CPython 3.12 and no system ecCodes library.
+
+```sh
+wheel-deps-diff --pypi eccodes==2.51.0
+python -I -u study/eccodes/published.py
+```
+
+On 2026-12-22 the first comparison returned 1. The six Windows wheels
+omitted `eccodeslib`. The generic wheel required it outside Windows.
+The [probe](published.py) used a consumer requiring Python >=3.11 and
+a PyPI cutoff of 2026-12-21 00:00 UTC. Both hosts independently locked
+from the Windows cp311 metadata, with no edge to `eccodeslib`. Both
+lock files had SHA-256
+`1913349cf4821e112c67d7d9ee97d83dcb3e13fb5b40c1cf496c7dfbed962f0d`.
+The installed metadata matched the corresponding PyPI sidecar on each host.
+
+| Frozen install | Dependency check | Import |
+|---|---|---|
+| [Ubuntu, Python 3.12.16](https://github.com/ingijy/wheel-deps-diff/actions/runs/50943833398/job/157266288212) | Missing `eccodeslib` | Cannot find the ecCodes library |
+| [Windows, Python 3.12.10](https://github.com/ingijy/wheel-deps-diff/actions/runs/50943833398/job/157266287802) | Passed | API 2.51.0 |
+
+After the Linux failure, adding `eccodeslib==2.50.2.38` to the temporary
+environment also installed `eckitlib==2.5.1.38`. The dependency check
+and import then passed, reporting API 2.50.2. A green probe includes
+this recovery check. It does not establish a working original Linux
+lock or full compatibility. macOS was a marker scenario only.
+
 ## 2.51.0 source check on 2026-12-18
 
 The [release proposal](https://github.com/ecmwf/eccodes-python/pull/187)
