@@ -25,8 +25,12 @@ def main() -> int:
     ]
     run = subprocess.run(command, text=True, capture_output=True, timeout=240)
     if run.returncode not in (0, 1):
-        print(run.stderr[-4000:], file=sys.stderr)
-        return run.returncode or 2
+        # With --json the CLI writes input errors to stdout, even on exit 2.
+        if run.stderr:
+            print(run.stderr[-4000:].rstrip(), file=sys.stderr)
+        if run.stdout:
+            print(run.stdout[-4000:].rstrip(), file=sys.stderr)
+        return run.returncode
 
     report = json.loads(run.stdout)
     digest_files = {}

@@ -5,7 +5,7 @@ import io
 import json
 import subprocess
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 from study import pypi_pillow_trial as trial
@@ -50,6 +50,28 @@ class PillowTrialTests(unittest.TestCase):
         result = json.loads(output.getvalue())
         self.assertEqual(result["metadata_groups"], 1)
         return result
+
+    def test_incomplete_comparison_keeps_cli_diagnostics(self):
+        for response, reason in [(TimeoutError(), "cannot read pypi.org (TimeoutError)"),
+                                 (b"{}", "invalid PyPI index data"),
+                                 (b'{"name":"pillow","files":[]}', "found 0")]:
+            with self.subTest(reason=reason):
+                report = io.StringIO()
+                with patch("wheel_deps_diff.index.HTTPSConnection") as connect, redirect_stdout(report):
+                    reply = connect.return_value.getresponse.return_value
+                    reply.status = 200
+                    reply.read.side_effect = [response]
+                    self.assertEqual(main(["--pypi", "pillow==13.0.0", "--json"]), 2)
+                self.assertIn(reason, json.loads(report.getvalue())["error"])
+                process = subprocess.CompletedProcess([], 2, report.getvalue(), "warning\n")
+                out, err = io.StringIO(), io.StringIO()
+                with patch.object(trial.subprocess, "run", return_value=process), \
+                     patch.object(trial, "urlopen") as opened, redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(trial.main(), 2)
+                opened.assert_not_called()
+                self.assertEqual(out.getvalue(), "")
+                self.assertIn("warning", err.getvalue())
+                self.assertIn(reason, err.getvalue())
 
     def test_representative_metadata_uses_the_wheel_url(self):
         result = self.compare(BASE, BASE.replace(b"Summary: A", b"Summary: B"))

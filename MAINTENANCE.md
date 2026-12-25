@@ -9,7 +9,7 @@ or too expensive to use is useful too.
 
 ## Public evidence
 
-Reviewed on 2026-12-22. Counts reflect verified public evidence only.
+Reviewed on 2026-12-25. Counts reflect verified public evidence only.
 Private use is unknown. Count a team once per stage, even if it runs
 several repositories. Track distinct feedback reports separately.
 
@@ -52,6 +52,22 @@ establish adoption. An upstream contribution gets its own entry.
   private information and unpublished feedback.
 
 ## Decisions and results
+
+### 2026-12-25 · Preserve failed Pillow comparisons in CI logs
+
+The [Pillow 13.0.0 study](study/pypi_pillow_trial.md) on
+[0becd45](https://github.com/ingijy/wheel-deps-diff/commit/0becd4506ad0502a77c28e50d863fcc12a8112b2)
+discarded the CLI's JSON error on exit 2. Three [offline cases](tests/test_pillow_trial.py)
+lost the reason for a simulated timeout, invalid index or empty wheel list.
+The study now forwards the diagnostic to stderr and keeps exit 2. All 34
+tests passed locally on Linux with CPython 3.12.16 and packaging 26.4.
+The released v0.1.0 CLI is unchanged.
+
+This was a project-side reproduction with OpenAI Codex. No live outage
+or third-party report was observed. The earlier [macOS cancellation](https://github.com/ingijy/wheel-deps-diff/actions/runs/50943833506/job/157266288899)
+had no test steps and the [following run](https://github.com/ingijy/wheel-deps-diff/actions/runs/50944123890)
+passed all six jobs. At the first review after December 28, check trial
+evidence and first-use barriers against the day 14 targets.
 
 ### 2026-12-22 · Frozen installs of ecCodes 2.51.0
 

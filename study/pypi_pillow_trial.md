@@ -26,6 +26,11 @@ Pillow defect. A metadata match also does not prove every intended platform
 has a usable wheel; wheel selection and installation must be checked
 separately.
 
+If the checker exits 2, the study sends its JSON error to stderr alongside
+any subprocess warnings. Check whether the request failed, the index was
+invalid or too few wheels were available. The comparison is incomplete.
+No header comparison runs in this case.
+
 ## Runtime cross-check
 
 A [separate test](pypi_pillow_runtime.py) installed Pillow 13.0.0 and wrote
